@@ -4,6 +4,46 @@
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
 **Answer.** Not known yet. The research plan is in [PLAN.md](PLAN.md); it is a draft until the open decisions at its
-end are closed and it is committed as registered.
+end are closed and it is committed as registered. Until then the code refuses to compute any portfolio result.
+
+## Status
+
+- [x] Research plan (draft)
+- [x] Package: data loaders, synthetic bonds, sleeves, currency, costs, portfolios, regimes, statistics (Ledoit-Wolf,
+      stationary bootstrap, SPA), UCITS checks, power check, cost sensitivity, run guards
+- [x] Tests on synthetic data (look-ahead, currency identity, constant prices, regimes, crises, statistics, guards)
+- [x] Check: the trend signal reproduces commodity-momentum-analysis (0.94 and 0.77, `results/check_signal.json`)
+- [ ] Sensitivities still to code: trades one session later, US sample from 1983, 40/60 baseline, block lengths 3
+      and 12, the AQR cross-check
+- [ ] Plan registered
+- [ ] US research sample
+- [ ] US holdout (scored once)
+- [ ] Polish sample (scored once)
+- [ ] Figures, DETAILS.md, "What this means for a portfolio manager"
+
+## Quick start
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+sleeve data --wig path/to/wig.csv --tbsp path/to/tbsp.csv   # public sources download at run time
+sleeve check-signal                                       # reproduces the earlier trend result
+sleeve run --sample us_research                           # refuses while PLAN.md is a draft
+```
+
+WIG and TBSP are read from CSV files exported from Stooq (daily, `Date,Open,High,Low,Close,Volume` or the Polish
+headers). Since March 2026 Stooq hands out data only with a personal API key, so the files are not downloaded by the
+code and are never committed.
+
+## Data
+
+Generic commodity, S&P 500 and 10-year T-note futures (ArturSepp/TrendFollowingSystems, pinned commit, SHA-256
+checked), FRED (US CPI and T-bill; Polish 10-year yield and 3-month rate), NBP (USD/PLN), Eurostat (Polish HICP),
+Stooq (WIG, TBSP; local files). Every download is recorded with its SHA-256 in `data/manifest.json`. Nothing is
+redistributed.
 
 Not investment advice.
+
+## License
+
+MIT
