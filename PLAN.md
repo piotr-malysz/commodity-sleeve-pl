@@ -295,7 +295,8 @@ regime was computed.
 1. Baseline mix: 60/40 as the headline, or the mix of a typical Polish balanced fund.
 2. Bond leg: synthetic 10-year bond, or TBSP from its start date with the synthetic bond before it.
 3. Sleeve volatility target: 10% a year, or the natural volatility of L0.
-4. US split point: 2009-12, or 2014-12 so that the holdout is shorter but the research sample holds 2008.
+4. US split point: 2009-12 (holdout of about 16.5 years, 2022 included), or 2014-12 (five more research years,
+   holdout of about 11.5 years). Both keep 2008 in the research sample.
 5. ~~Polish inflation source~~: closed on 2026-12-13, Eurostat prc_hicp_minr (the only source that is both current
    and monthly back to 2002).
 6. Remaining data checks: Stooq tickers for WIG and TBSP and their start dates; the terms of use of the AQR data;
