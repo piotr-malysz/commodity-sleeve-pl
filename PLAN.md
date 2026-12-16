@@ -2,10 +2,10 @@
 
 **DRAFT of 2026-12-13.** Written before any portfolio was built. The only data looked at so far are the first and
 last dates of each series (see "Data checks before registration") and the reproduction of an earlier, published
-trend result. The plan becomes binding when the open decisions at the end are closed and the word DRAFT is removed
-from this paragraph in a commit; that commit is the registration. The code refuses to compute any portfolio result
-while this paragraph says DRAFT. Anything added after the first run will be listed at the end under "Added after the
-first run (not pre-registered)".
+trend result. The plan becomes binding when the open decisions at the end are closed and the bold draft marker is
+removed from the start of this paragraph in a commit; that commit is the registration. The code refuses to compute
+any portfolio result while this paragraph starts with the bold draft marker. Anything added after the first run will
+be listed at the end under "Added after the first run (not pre-registered)".
 
 ## Question
 
@@ -94,8 +94,10 @@ constraint.
 Notes:
 - ES1 and TY1 start in 1962, before the S&P 500 and 10-year note futures were listed (1982); the pre-listing history
   is a proxy built by the file's author. The US sample therefore also runs from 1983 as a sensitivity.
-- Polish bond returns: a synthetic constant-maturity 10-year par bond from the yield (carry plus duration and
-  convexity terms of the monthly yield change), checked against TBSP where both exist.
+- Polish bond returns: a synthetic constant-maturity 10-year par bond with annual coupons, bought at par at last
+  month's yield and repriced at this month's yield (dirty price), checked against TBSP where both exist.
+- The OECD yields and interbank rates on FRED are monthly averages, not month-end values, so the synthetic bond and
+  the PLN cash return are smoothed approximations; TBSP is the check on the bond.
 
 ## Samples
 
@@ -226,14 +228,18 @@ This is a modelling constraint, not legal advice.
 
 ## Code guards
 
-- `sleeve run` reads the first paragraph of this file and stops while it says DRAFT.
+- `sleeve run` reads the first paragraph of this file and stops while it starts with `**DRAFT`.
 - Scoring the US holdout or the Polish sample writes `results/.scored_<sample>` with the commit hash and time; a
   second run stops unless `--force` is given, and a forced rerun is listed under "Added after the first run".
 
 ## Checks
 
 - The trend signal reproduces commodity-momentum-analysis: net Sharpe 0.94 for 1990-2021 at 1x costs, with its
-  daily implementation and without roll costs.
+  daily implementation and without roll costs. Done 2026-12-16 (`sleeve check-signal`, results/check_signal.json):
+  0.9426 for 1991-03-26 to 2021-01-29 and 0.7663 for 2021-02-01 to 2026-07-10, against 0.94 and 0.77 published.
+- Pipeline smoke test on the real data (2026-12-16), printing date ranges only: sleeves are held from 1961-07 (T),
+  1962-07 (L) and 1963-07 (M); the US research sample has 480 common months (1970-01 to 2009-12) and the US holdout
+  197 (2010-01 to 2026-06).
 - L tracks the AQR equal-weight index over the overlap (correlation reported; a large gap is explained before any
   test).
 - The synthetic Polish bond tracks TBSP where both exist (correlation and tracking error reported).

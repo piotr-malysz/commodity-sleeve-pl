@@ -1,0 +1,143 @@
+"""Command line: sleeve data | check-signal | regimes | run."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+import pandas as pd
+
+from . import analysis, data, guard, regimes, report
+from .bonds import par_bond_monthly_return, tracking
+from .config import DEFAULT, SAMPLES, US_BOND, US_EQUITY
+from .sleeves import build_sleeves, reference_tsmom_daily
+
+RESULTS = Path("results")
+
+
+def _sepp():
+    prices = data.load_sepp()
+    lvl, sectors = data.commodity_prices(prices)
+    return prices, lvl, sectors
+
+
+def cmd_data(args) -> None:
+    prices, lvl, _ = _sepp()
+    series = {"commodities": lvl, "us_equity": prices[US_EQUITY], "us_bond": prices[US_BOND]}
+    for key in ("us_cpi", "us_tbill", "pl_10y", "pl_3m"):
+        series[key] = data.load_fred(key)
+    series["pl_hicp"] = data.load_hicp_pl()
+    series["usdpln"] = data.load_usdpln()
+    if args.wig:
+        series["wig"] = data.load_stooq_file(args.wig, "wig")
+    if args.tbsp:
+        series["tbsp"] = data.load_stooq_file(args.tbsp, "tbsp")
+    cov = data.coverage(series)
+    with pd.option_context("display.max_rows", 200, "display.width", 140):
+        print(cov.to_string(index=False))
+    print(f"\nManifest: {data.MANIFEST}")
+
+
+def cmd_check_signal(args) -> None:
+    """Reproduces the daily trend benchmark of commodity-momentum-analysis (research 0.94, holdout 0.77)."""
+    _, lvl, sectors = _sepp()
+    port, hold = reference_tsmom_daily(lvl, sectors)
+    res = {}
+    for name, part in (("research", port[port.index < hold]), ("holdout", port[port.index >= hold])):
+        res[name] = {"start": str(part.index[0].date()), "end": str(part.index[-1].date()),
+                     "sharpe": round(float(part.mean() / part.std() * math.sqrt(252)), 4)}
+    res["expected"] = {"research": 0.94, "holdout": 0.77}
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / "check_signal.json").write_text(json.dumps(res, indent=2) + "\n")
+    print(json.dumps(res, indent=2))
+
+
+def us_inputs(cfg, sample: str) -> analysis.SampleInputs:
+    prices, lvl, sectors = _sepp()
+    cash = data.rate_to_cash_return(data.load_fred("us_tbill"))
+    eq = data.monthly_returns(data.month_end_values(prices[US_EQUITY].dropna()))
+    bd = data.monthly_returns(data.month_end_values(prices[US_BOND].dropna()))
+    cpi = data.load_fred("us_cpi")
+    return analysis.SampleInputs(
+        name=sample, equity=(eq + cash).dropna(), bond=(bd + cash).dropna(), cash=cash,
+        inflation=data.inflation_monthly(cpi), inflation_yoy=regimes.yoy(cpi),
+        sleeves=build_sleeves(lvl, sectors, cfg), sectors=sectors, window=SAMPLES[sample])
+
+
+def pl_inputs(cfg, sample: str, wig: str, tbsp: str | None) -> analysis.SampleInputs:
+    _, lvl, sectors = _sepp()
+    equity = data.monthly_returns(data.month_end_values(data.load_stooq_file(wig, "wig")))
+    bond = par_bond_monthly_return(data.load_fred("pl_10y"), cfg.bond_maturity)
+    extra = {}
+    if tbsp:
+        tb = data.monthly_returns(data.month_end_values(data.load_stooq_file(tbsp, "tbsp")))
+        extra["bond_tracking_vs_tbsp"] = tracking(bond, tb)
+    hicp = data.load_hicp_pl()
+    fx = data.monthly_returns(data.month_end_values(data.load_usdpln()))
+    return analysis.SampleInputs(
+        name=sample, equity=equity, bond=bond, cash=data.rate_to_cash_return(data.load_fred("pl_3m")),
+        inflation=data.inflation_monthly(hicp), inflation_yoy=regimes.yoy(hicp),
+        sleeves=build_sleeves(lvl, sectors, cfg), sectors=sectors, window=SAMPLES[sample],
+        cash_usd=data.rate_to_cash_return(data.load_fred("us_tbill")), fx_return=fx, extra=extra)
+
+
+def cmd_regimes(args) -> None:
+    guard.require_registered()
+    us = regimes.inflation_regimes(regimes.yoy(data.load_fred("us_cpi")), DEFAULT.regime_threshold,
+                                   DEFAULT.regime_merge_gap)
+    pl = regimes.inflation_regimes(regimes.yoy(data.load_hicp_pl()), DEFAULT.regime_threshold,
+                                   DEFAULT.regime_merge_gap)
+    table = pd.concat({"US": us, "PL": pl}, names=["country", "n"]).reset_index(level=0)
+    RESULTS.mkdir(exist_ok=True)
+    table.to_csv(RESULTS / "regimes.csv", index=False)
+    print(table.to_string(index=False))
+
+
+def cmd_run(args) -> None:
+    guard.require_registered()
+    guard.require_unscored(args.sample, args.force)
+    cfg = DEFAULT
+    if args.sample.startswith("us"):
+        inp = us_inputs(cfg, args.sample)
+    else:
+        if not args.wig:
+            raise SystemExit("the Polish sample needs --wig (a Stooq daily export of WIG)")
+        inp = pl_inputs(cfg, args.sample, args.wig, args.tbsp)
+    inp.regime_premium = args.regime_premium
+    out = analysis.run_sample(inp, cfg)
+    out.update(inp.extra)
+    for p in report.write_sample(out, RESULTS / args.sample):
+        print(p)
+    guard.mark_scored(args.sample)
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="sleeve", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("data", help="download the public sources and print their first and last dates")
+    p.add_argument("--wig", help="Stooq daily export of WIG (CSV)")
+    p.add_argument("--tbsp", help="Stooq daily export of TBSP (CSV)")
+    p.set_defaults(fn=cmd_data)
+    p = sub.add_parser("check-signal", help="reproduce the trend benchmark of commodity-momentum-analysis")
+    p.set_defaults(fn=cmd_check_signal)
+    p = sub.add_parser("regimes", help="list the inflation regimes (after registration)")
+    p.set_defaults(fn=cmd_regimes)
+    p = sub.add_parser("run", help="score one sample (after registration)")
+    p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
+    p.add_argument("--wig")
+    p.add_argument("--tbsp")
+    p.add_argument("--regime-premium", type=float, default=None,
+                   help="annual commodity real return in regimes (Neville et al.), for the power check")
+    p.add_argument("--force", action="store_true", help="rescore a score-once sample (must be declared)")
+    p.set_defaults(fn=cmd_run)
+    args = ap.parse_args(argv)
+    try:
+        args.fn(args)
+    except (guard.PlanNotRegistered, guard.AlreadyScored) as exc:
+        raise SystemExit(str(exc)) from None
+
+
+if __name__ == "__main__":
+    main()
