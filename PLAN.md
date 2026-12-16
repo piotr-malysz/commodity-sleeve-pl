@@ -1,0 +1,340 @@
+# Commodities in a PLN multi-asset portfolio: research plan
+
+**DRAFT of 2026-12-13.** Written before any portfolio was built. The only data looked at so far are the first and
+last dates of each series (see "Data checks before registration") and the reproduction of an earlier, published
+trend result. The plan becomes binding when the open decisions at the end are closed and the word DRAFT is removed
+from this paragraph in a commit; that commit is the registration. The code refuses to compute any portfolio result
+while this paragraph says DRAFT. Anything added after the first run will be listed at the end under "Added after the
+first run (not pre-registered)".
+
+## Question
+
+A Polish multi-asset fund holds Polish equities (WIG) and Polish government bonds in PLN. Should it add commodities,
+in what form, how much, and should it hedge the dollar?
+
+1. Does a commodity sleeve improve the risk-adjusted return of a 60/40 portfolio, and its real return when inflation
+   surges?
+2. Which form works better: long-only, trend (time-series momentum), or a mix of the two?
+3. Hedged or unhedged: should the sleeve's dollar exposure be hedged into PLN?
+4. Can the answer be held by a UCITS fund, which can reach commodities only through a diversified index?
+
+## What is already known
+
+Commodities as an asset class:
+- Gorton and Rouwenhorst (2006), Financial Analysts Journal 62(2), 47-68: an equal-weighted, fully collateralised
+  commodity futures index 1959-2004 earned about the equity premium, was negatively correlated with stocks and bonds,
+  and was positively correlated with inflation, unexpected inflation and changes in expected inflation.
+- Bhardwaj, Gorton and Rouwenhorst (2015), NBER WP 21243: the 2006 findings hold out of sample; the rise in commodity
+  correlations during the financial crisis was temporary.
+- Levine, Ooi, Richardson and Sasseville (2018), Financial Analysts Journal 74(2), 55-68: futures from 1877; returns
+  vary with the business cycle, inflation episodes and backwardation; commodities add value to stock-bond portfolios.
+  AQR publishes the index-level data, which serve as a cross-check here.
+
+Inflation regimes:
+- Neville, Draaisma, Funnell, Harvey and Van Hemert (2021), Journal of Portfolio Management 47(8), 8-37: 1926-2021
+  in the US, UK and Japan. Unexpected inflation hurts stocks and bonds, local inflation most; commodities earn
+  positive real returns in inflation surges, with wide dispersion across commodities; among active strategies trend
+  following protects most reliably. A regime is a period in which year-on-year headline inflation accelerates and
+  reaches 5% or more; the US has eight since 1926.
+
+Trend and volatility scaling:
+- Moskowitz, Ooi and Pedersen (2012), Journal of Financial Economics 104(2), 228-250; Hurst, Ooi and Pedersen
+  (2017), Journal of Portfolio Management 44(1), 15-29.
+- Kim, Tse and Wald (2016), Journal of Financial Markets 30, 103-124: much of time-series momentum's alpha comes from
+  volatility scaling. Huang, Li, Wang and Zhou (2020), Journal of Financial Economics 135(3), 774-794: the strategy
+  performs about like one based on the historical mean. Both are benchmarks here, not only references.
+- Harvey, Hoyle, Korgaonkar, Rattray, Sargaison and Van Hemert (2018), Journal of Portfolio Management 45(1), 14-33:
+  for commodities, volatility targeting barely changes the Sharpe ratio but makes extreme returns rarer.
+- Baltas and Kosowski, "Demystifying time-series momentum strategies", in Market Momentum: Theory and Practice
+  (Wiley, 2020): post-2008 weakness of time-series momentum tied to higher pairwise correlations.
+
+Polish studies (all in sample, none uses investable futures with costs, a holdout or the currency decision):
+- Kurach (2012), Financial Internet Quarterly e-Finanse 8(3), 26-36: commodities are moderately correlated with
+  equities, and less so in PLN than in USD.
+- Potrykus (Finanse, Komitet Nauk o Finansach PAN, pp. 258-275; sample 2000-04/2015): World Bank spot prices of 29
+  commodities with WIG; in-sample mean-variance portfolios are dominated by commodities. Spot prices are not
+  investable, and in-sample optimisation overstates the case; this project uses futures, costs and a holdout.
+- Pruchnicka-Grabias (PAN, chapter "Miedź w dywersyfikacji portfela inwestycyjnego"; weekly 2005-2021): copper
+  futures lower the risk of a WIG20TR portfolio, with higher returns only in copper uptrends.
+- Dittmann (2023), Annales UMCS sectio H 57(2), 27-50: commodity funds were the fund type suitable for protecting the
+  real value of capital in Poland from May 2021 to May 2022.
+
+Own earlier work this plan builds on:
+- commodity-momentum-analysis: 12-month time-series momentum on 27 commodities, net Sharpe 0.94 (1990-2021) and 0.77
+  (2021-2026) at the assumed costs, without roll costs; a rough roll-cost charge lowers them by 0.03-0.07.
+- commodity-vol-targeting: for sizing a trend book, a slow estimator (EWMA half-life 42-63 days) beats GARCH-family
+  forecasts; for long-only commodities, no volatility forecast beat static sizing (net Sharpe 0.31 against
+  0.25-0.29), and a downside-volatility variant added after the first results reached 0.34.
+
+**What this adds:** the decision of a PLN investor, made with investable futures, full costs (trading, roll, hedge,
+implementation), a pre-registered holdout, inflation regimes with a power check, the hedge choice, and the UCITS
+constraint.
+
+## Information timing
+
+- Decisions are taken at the last common trading day of each month and applied from the next session.
+- Trend signals and volatility estimates use data up to the decision day only.
+- Inflation is used to deflate returns and to label regimes for evaluation, never as an input to a decision, so
+  publication lags do not matter.
+- Closing times differ (Warsaw 17:00 CET; US settlements in the afternoon ET; the NBP fixing around midday Warsaw
+  time). At a monthly horizon this matters little; a sensitivity run moves the sleeve's trades one session later.
+
+## Data
+
+| source | content | access | handling |
+|---|---|---|---|
+| ArturSepp/TrendFollowingSystems, commit 6d886c6aa755ab28354ff99d95e2ed6f3ba872b6, file tf_system_data_prices.csv (sha256 454c0292dea4d817...) | back-adjusted generic futures, daily to 2026-07-10: 27-33 commodities; ES1 (S&P 500) and TY1 (10-year T-note) from 1962 | free, GitHub | downloaded at run time, not redistributed; the same file as commodity-momentum-analysis |
+| Stooq | WIG (total return index, PLN, from 1991); TBSP (Polish treasury bond index) if available | free API key since March 2026 (CAPTCHA); not reachable from the build environment | read from CSV files the user exports; not redistributed; SHA-256 of each file recorded |
+| FRED / OECD | Poland 10-year yield IRLTLT01PLM156N (2001-01 to 2026-10 at the check); Poland 3-month interbank rate IR3TIB01PLM156N (1991-06 to 2026-10) | free | downloaded at run time |
+| FRED | US CPI, headline, not seasonally adjusted (CPIAUCNS, from 1913); 3-month T-bill (TB3MS, from 1934) | public domain | downloaded at run time |
+| NBP API (api.nbp.pl) | USD/PLN mid fixing, table A, from 2002-01-02 (earlier dates return no data) | free, no key | downloaded at run time, in 90-day requests |
+| Eurostat, dataset prc_hicp_minr (HICP, ECOICOP ver. 2), geo PL, coicop18 TOTAL, unit I25 | Polish inflation, monthly index, 1996-01 to 2026-10 at the check | free | downloaded at run time; the older dataset prc_hicp_midx ends in 2025-12, and the OECD CPI for Poland on FRED (CPALTT01PLM659N) in 2025-03 |
+| AQR, "Commodities for the Long Run" index data | long-only commodity index, monthly | free download; terms to be read | cross-check only |
+
+Notes:
+- ES1 and TY1 start in 1962, before the S&P 500 and 10-year note futures were listed (1982); the pre-listing history
+  is a proxy built by the file's author. The US sample therefore also runs from 1983 as a sensitivity.
+- Polish bond returns: a synthetic constant-maturity 10-year par bond from the yield (carry plus duration and
+  convexity terms of the monthly yield change), checked against TBSP where both exist.
+
+## Samples
+
+| sample | period | role |
+|---|---|---|
+| US research | 1970-01 to 2009-12 | design and all hypothesis tests on the US baseline |
+| US holdout | 2010-01 to 2026-06 | touched once, after the research results are written down |
+| Poland | 2002-02 to 2026-06 | the PLN decision (H4) and a one-off confirmation of H1-H3; the first FX return needs the January 2002 fixing |
+
+The Polish sample overlaps the US research window in 2002-2009: the commodity sleeves are the same series in both, so
+only its 2010-2026 part is new for the sleeves. The sleeve designs come from earlier repos that saw data to 2026, so
+the holdout is clean for the portfolio questions (weights, form, currency, regimes), not for the signals themselves.
+Prior knowledge to declare: a review of commodity-momentum-analysis on 2026-12-13 computed daily trend Sharpe ratios
+on the same futures for 1978-1990 (1.27) and 1990-2026 (0.94 and 0.77), and those of a 1/3/12-month blend and a
+trend-Donchian mix. No stock, bond, currency or inflation series entered that review.
+
+## Portfolios
+
+- **Baseline B:** 60% equities and 40% bonds, rebalanced monthly. US: ES1 and TY1 excess returns plus the T-bill
+  rate. Poland: WIG and the synthetic bond. Sensitivity: 40/60.
+- **Sleeve S at weight w:** (1 - w) B + w S, with w in {0, 5, 10, 15, 20}%, funded pro rata from both legs.
+- **Sleeves:**
+
+| id | sleeve | construction |
+|---|---|---|
+| L | long-only | equal notional weight across the commodities with at least 24 months of history, rebalanced monthly |
+| T | trend | sign of the 252-day change per market, equal risk per market (EWMA span 100, as in commodity-momentum-analysis), rebalanced monthly |
+| M | mix | 50% L and 50% T |
+| L0 | investable index | L fully collateralised and unscaled: the form a UCITS index would take |
+
+  L, T and M are scaled to 10% annual ex-ante volatility with the expanding-window volatility of the unscaled sleeve
+  (static scaling), so that a weight w means the same risk budget for each. **Variant (H5):** scaling with an EWMA
+  of 63-day half-life.
+- **Currency (Poland only).** Futures returns in the file are USD excess returns.
+  - **H, hedged** (PLN collateral): r = r_cash,PLN + r_excess.
+  - **U, unhedged** (USD collateral, like holding a USD commodity ETC): r = (1 + r_cash,USD + r_excess)(1 + r_USDPLN) - 1.
+  - By construction H - U = (r_cash,PLN - r_cash,USD) - r_USDPLN (1 + r_cash,USD + r_excess): the forward carry
+    minus the currency return on the whole USD position. Covered-interest-parity deviations are ignored.
+- **Rates as cash returns:** the monthly cash return of month m is (1 + y/100)^(1/12) - 1, with y the rate of month
+  m - 1 (known when the month starts).
+
+## Costs
+
+All are assumptions, reported at 0x, 1x and 2x. A trade made at a decision date is charged in the first month it
+is held. Turnover is measured against the weights after a month of drift.
+- futures trading: round trips of 6 bp (energy, metals), 8 bp (grains, livestock), 10 bp (softs), charged on all
+  turnover, scaling changes included;
+- rolls: one round trip per roll at those rates; 12 rolls a year for energy, 6 for metals and livestock, 5 for grains
+  and softs (0.5x as a sensitivity, for calendar-spread execution);
+- FX hedge: monthly forward roll at the interest differential plus 2 bp;
+- implementation fee for an index or swap wrapper: 0, 50 and 100 bp a year on the sleeve;
+- baseline rebalancing: 10 bp on WIG and 5 bp on bonds per unit traded.
+
+## Regimes and crises
+
+- **Inflation regimes**, after Neville et al. (2021): a regime runs from the last trough of year-on-year headline
+  inflation to its next peak, where the peak is 5% or more. Troughs and peaks are found ex post on the full series;
+  the labels only select months for evaluation. US: CPI. Poland: HICP. The regimes found are listed in
+  results/regimes.csv before any portfolio return is computed. Operational rule:
+  - runs of months with inflation at or above 5% that are separated by 6 months or fewer are merged into one;
+  - the peak is the month of highest inflation in the merged run;
+  - the trough is the month of lowest inflation between the previous regime's peak (or the start of the series) and
+    the first month of the run, the latest one if tied;
+  - regime months run from the month after the trough to the peak, inclusive.
+- **Crises:** every episode in which the baseline falls more than 10% from a peak, found by rule and not by hand;
+  crisis months run from the month after the peak to the trough.
+
+## Hypotheses
+
+Each headline test uses one pre-specified variant: w = 10%, static scaling, 1x costs, hedged in Poland.
+
+- **H1 (inflation hedge).** In inflation-regime months, B + 10% L earns a higher mean real return than B (US
+  research sample). Test: mean monthly difference, 95% interval from a stationary bootstrap (mean block 6 months).
+- **H2 (form).** B + 10% T has a higher Sharpe ratio than B + 10% L (US research sample). Test: Ledoit and Wolf
+  (2008) studentised block bootstrap of the Sharpe difference.
+- **H3 (crisis protection).** B + 10% T has a smaller maximum drawdown and a smaller monthly CVaR(5%) than B and than
+  B + 10% L, and T's correlation with B in B's worst 10% of months is negative. Test: bootstrap intervals of the
+  differences.
+- **H4 (currency).** For the Polish baseline, B + 10% L unhedged has a lower CVaR(5%) than B + 10% L hedged, because
+  PLN tends to weaken when WIG falls. L is tested because an index is the form a UCITS fund would hold; T and M are
+  reported. Test: bootstrap interval of the CVaR difference; also reported: the correlation of USD/PLN with WIG in
+  WIG's worst 10% of months.
+- **H5 (volatility scaling).** For S = L and S = T separately (Holm correction across the two), EWMA scaling of the
+  sleeve does not raise the Sharpe ratio of B + 10% S significantly, but lowers the sleeve's worst month and its
+  share of months beyond 3 sigma.
+- **H6 (costs).** The Sharpe difference of H2 keeps its sign at 2x costs with the 100 bp implementation fee; its
+  Ledoit-Wolf p-value is reported.
+- **CVaR(5%)** is a loss: minus the mean of the worst 5% of monthly returns. "Lower" means a smaller loss.
+- **Reported without a threshold:** Sharpe, CVaR and drawdown across the whole grid (3 sleeves x 4 weights x 2
+  scalings, and x 2 currencies in Poland); risk contribution of the sleeve; turnover and cost drag; real return in
+  each regime and each crisis separately; the UCITS checks below.
+- **Search over the grid:** any claim that "some variant beats B" is tested with Hansen's (2005) SPA test, on monthly
+  return differences of each variant scaled to B's expanding-window volatility.
+
+Prior expectation: from the literature and the earlier repos, L should help in inflation regimes and little
+otherwise, and T should do better on Sharpe and in crises; the sign of H4 is open. A null result is reported as a
+result.
+
+## Power
+
+The US research sample should hold only a handful of inflation regimes, and Poland one or two (2021-2023 for
+certain). Before H1 is tested, synthetic sleeves with a known regime premium are run through the same test: the size
+of commodities' real return in US regimes reported by Neville et al. (to be read off their tables), and half of it.
+The share of runs in which H1's test detects the premium is reported beside the result.
+
+## UCITS constraints
+
+ESMA's guidelines exclude commodity indices that do not consist of different commodities, and indices used by a
+UCITS must be sufficiently diversified. ESMA's technical advice of 2025 on the eligible-assets review would apply a
+look-through to financial indices and allow derivatives on indices of ineligible assets within a 10% limit. For L0,
+L, T and M the code reports:
+- the largest single-commodity weight and the largest sector weight, month by month, against the index
+  diversification limits (limits to be confirmed against the guidelines);
+- gross notional of the sleeve and of the fund;
+- a variant with weights capped at those limits.
+
+This is a modelling constraint, not legal advice.
+
+## Evaluation
+
+- Monthly returns; Sharpe ratio on excess returns over local cash (T-bill, PLN 3-month rate), annualised by sqrt(12).
+- Real returns deflated by local CPI or HICP.
+- CVaR(5%), maximum drawdown, conditional correlation in the baseline's worst 10% of months, risk contribution.
+- Intervals: stationary bootstrap (Politis and Romano 1994), mean block 6 months (3 and 12 as sensitivity).
+- Sharpe differences: Ledoit and Wolf (2008), studentised circular block bootstrap with block length 6 months; the
+  standard error of the original sample uses a Bartlett HAC estimator.
+- The US holdout and the Polish sample are scored once, with the code frozen at a tagged commit.
+
+## Code guards
+
+- `sleeve run` reads the first paragraph of this file and stops while it says DRAFT.
+- Scoring the US holdout or the Polish sample writes `results/.scored_<sample>` with the commit hash and time; a
+  second run stops unless `--force` is given, and a forced rerun is listed under "Added after the first run".
+
+## Checks
+
+- The trend signal reproduces commodity-momentum-analysis: net Sharpe 0.94 for 1990-2021 at 1x costs, with its
+  daily implementation and without roll costs.
+- L tracks the AQR equal-weight index over the overlap (correlation reported; a large gap is explained before any
+  test).
+- The synthetic Polish bond tracks TBSP where both exist (correlation and tracking error reported).
+- Currency identity: H - U equals the carry minus the USD/PLN return to machine precision on synthetic data.
+- No look-ahead: changing data after month t leaves all weights up to t unchanged (a unit test).
+- A constant-price commodity panel gives a sleeve return equal to cash minus costs.
+- The ES1/TY1 proxy history: results from 1983 are reported beside those from 1970.
+
+## Repository layout
+
+```
+sleeve/
+    config.py      every pre-registered parameter in one place
+    data.py        Sepp file, FRED, NBP, Eurostat downloads; Stooq exports read from local files; SHA-256 manifest
+    bonds.py       synthetic constant-maturity bond returns from yields; TBSP check
+    sleeves.py     L, T, M, L0; static and EWMA scaling; reference daily trend (commodity-momentum-analysis)
+    currency.py    hedged and unhedged conversion, forward carry
+    costs.py       trading, roll, hedge and implementation costs
+    portfolio.py   baseline and sleeve combinations, monthly rebalancing
+    regimes.py     inflation regimes (Neville et al. rule), crisis episodes
+    evaluate.py    Ledoit-Wolf, stationary bootstrap, SPA, CVaR, drawdowns, risk contributions
+    ucits.py       index diversification and exposure checks
+    power.py       synthetic regime premium
+    analysis.py    one sample: grid, hypotheses H1-H6, SPA
+    guard.py       registration and score-once guards
+    report.py, cli.py
+tests/
+results/
+PLAN.md, README.md, DETAILS.md
+```
+
+README in the usual form: the question, a one-line answer, a table of key results, and three figures:
+1. Sharpe ratio and maximum drawdown against the sleeve weight, one line per sleeve;
+2. real returns of B, B + L and B + T in each inflation regime, 2021-2023 in Poland included;
+3. hedged against unhedged in Poland, cumulative and in the crises.
+
+DETAILS.md ends with "What this means for a portfolio manager": how much, which form, which hedge policy, and what
+a UCITS fund can actually hold.
+
+## Data checks before registration (2026-12-13)
+
+Only first and last dates were read (a header printout also showed a few HICP index values from 1996); no return or
+regime was computed.
+- FRED: TB3MS 1934-01 to 2026-11; CPIAUCNS 1913-01 to 2026-11; IRLTLT01PLM156N 2001-01 to 2026-10;
+  IR3TIB01PLM156N 1991-06 to 2026-10; CPALTT01PLM659N ends 2025-03 (so not used).
+- Eurostat: prc_hicp_minr, PL, TOTAL, I25: 1996-01 to 2026-10; prc_hicp_midx ends 2025-12.
+- NBP: table A USD from 2002-01-02; a request for December 2001 returns "no data".
+- Sepp file at the pinned commit: SHA-256 matches; ES1 and TY1 from 1962; data end 2026-07-10.
+- Stooq: not reachable from the build environment; WIG and TBSP come from files exported by the user.
+
+## Open decisions before this plan is committed
+
+1. Baseline mix: 60/40 as the headline, or the mix of a typical Polish balanced fund.
+2. Bond leg: synthetic 10-year bond, or TBSP from its start date with the synthetic bond before it.
+3. Sleeve volatility target: 10% a year, or the natural volatility of L0.
+4. US split point: 2009-12, or 2014-12 so that the holdout is shorter but the research sample holds 2008.
+5. ~~Polish inflation source~~: closed on 2026-12-13, Eurostat prc_hicp_minr (the only source that is both current
+   and monthly back to 2002).
+6. Remaining data checks: Stooq tickers for WIG and TBSP and their start dates; the terms of use of the AQR data;
+   bibliographic details of the two PAN publications.
+7. UCITS diversification limits to be confirmed against the ESMA guidelines.
+8. The commodity real return in US inflation regimes reported by Neville et al., for the power check (to be read off
+   their tables).
+
+## References
+
+- Baltas, N. and Kosowski, R. (2020), Demystifying time-series momentum strategies, in Market Momentum: Theory and
+  Practice, Wiley.
+- Bhardwaj, G., Gorton, G. and Rouwenhorst, K. G. (2015), Facts and fantasies about commodity futures ten years
+  later, NBER Working Paper 21243.
+- Dittmann, I. (2023), Commodity market funds - the only ones suitable for a Polish investor in the conditions of
+  rising inflation and increased interest rates?, Annales UMCS sectio H 57(2), 27-50.
+- Gorton, G. and Rouwenhorst, K. G. (2006), Facts and fantasies about commodity futures, Financial Analysts Journal
+  62(2), 47-68.
+- Hansen, P. R. (2005), A test for superior predictive ability, Journal of Business and Economic Statistics 23(4),
+  365-380.
+- Harvey, C. R., Hoyle, E., Korgaonkar, R., Rattray, S., Sargaison, M. and Van Hemert, O. (2018), The impact of
+  volatility targeting, Journal of Portfolio Management 45(1), 14-33.
+- Huang, D., Li, J., Wang, L. and Zhou, G. (2020), Time series momentum: is it there?, Journal of Financial
+  Economics 135(3), 774-794.
+- Hurst, B., Ooi, Y. H. and Pedersen, L. H. (2017), A century of evidence on trend-following investing, Journal of
+  Portfolio Management 44(1), 15-29.
+- Kim, A. Y., Tse, Y. and Wald, J. K. (2016), Time series momentum and volatility scaling, Journal of Financial
+  Markets 30, 103-124.
+- Kurach, R. (2012), Seeking the diversification benefits with foreign equities and commodities: the case of Polish
+  investor, Financial Internet Quarterly e-Finanse 8(3), 26-36.
+- Ledoit, O. and Wolf, M. (2008), Robust performance hypothesis testing with the Sharpe ratio, Journal of Empirical
+  Finance 15(5), 850-859.
+- Levine, A., Ooi, Y. H., Richardson, M. and Sasseville, C. (2018), Commodities for the long run, Financial Analysts
+  Journal 74(2), 55-68.
+- Moskowitz, T., Ooi, Y. H. and Pedersen, L. H. (2012), Time series momentum, Journal of Financial Economics
+  104(2), 228-250.
+- Neville, H., Draaisma, T., Funnell, B., Harvey, C. R. and Van Hemert, O. (2021), The best strategies for
+  inflationary times, Journal of Portfolio Management 47(8), 8-37.
+- Politis, D. N. and Romano, J. P. (1994), The stationary bootstrap, Journal of the American Statistical Association
+  89(428), 1303-1313.
+- Potrykus, M., Inwestycje w surowce w połączeniu z polskim rynkiem kapitałowym. Analiza ryzyka i efektywności,
+  Finanse (Komitet Nauk o Finansach PAN), 258-275 (year and issue to confirm; sample ends April 2015).
+- Pruchnicka-Grabias, I., Miedź w dywersyfikacji portfela inwestycyjnego, chapter 7, PAN publication (book title and
+  year to confirm).
+
+## Added after the first run (not pre-registered)
+
+Nothing yet.
