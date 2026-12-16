@@ -125,11 +125,13 @@ def ledoit_wolf(a: pd.Series, b: pd.Series, block: int = 6, n_boot: int = 4999, 
     """Test of equal Sharpe ratios (Ledoit and Wolf 2008): studentised circular block bootstrap. Returns the
     annualised difference SR_a - SR_b, its HAC standard error, a two-sided p-value and a 95% interval."""
     x = pd.concat([a, b], axis=1).dropna().to_numpy(dtype=float)
+    if np.allclose(x[:, 0], x[:, 1], rtol=0.0, atol=1e-12):
+        raise ValueError("the two series are the same: their Sharpe difference has no sampling variance")
     n = len(x)
     diff, grad, y = _sr_diff_parts(x)
     var = float(grad @ _hac(y) @ grad / n)
     if not var > 0.0:
-        raise ValueError("the Sharpe difference has no sampling variance (are the two series the same?)")
+        raise ValueError("the Sharpe difference has no sampling variance")
     se = math.sqrt(var)
     rng = np.random.default_rng(seed)
     stats = np.empty(n_boot)
