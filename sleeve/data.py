@@ -1,17 +1,24 @@
-"""Data sources. Public series are downloaded at run time into data/ and recorded with their SHA-256 in
-data/manifest.json; Stooq exports (WIG, TBSP) are read from files the user supplies. Nothing is redistributed.
+"""Data sources. Every series is downloaded at run time into data/ and recorded with its SHA-256 in
+data/manifest.json. Nothing is redistributed. WIG comes from GPW Benchmark, the index administrator; TBSP.Index from
+the BondSpot archive.
 
 Parsing is kept apart from downloading so that the tests can run on small fixtures without a network."""
 
 from __future__ import annotations
 
 import hashlib
+import html as html_lib
+import http.client
 import io
 import json
+import re
+import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -28,8 +35,9 @@ def sha256_of(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def record(name: str, source: str, payload: bytes, manifest: Path = MANIFEST) -> str:
+def record(name: str, source: str, payload: bytes, manifest: Path | None = None) -> str:
     """Adds or replaces one entry of the manifest and returns the SHA-256 of the payload."""
+    manifest = MANIFEST if manifest is None else manifest
     digest = sha256_of(payload)
     manifest.parent.mkdir(parents=True, exist_ok=True)
     entries = json.loads(manifest.read_text()) if manifest.exists() else {}
@@ -39,10 +47,22 @@ def record(name: str, source: str, payload: bytes, manifest: Path = MANIFEST) ->
     return digest
 
 
-def http_get(url: str, timeout: float = 60.0) -> bytes:
-    """Plain GET with Python's default user agent (FRED drops connections from some custom agents)."""
-    with urllib.request.urlopen(url, timeout=timeout) as resp:
-        return resp.read()
+def http_get(url: str, timeout: float = 60.0, attempts: int = 3) -> bytes:
+    """Plain GET with Python's default user agent (FRED drops connections from some custom agents), retried on
+    dropped or truncated replies."""
+    for i in range(attempts):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or i == attempts - 1:
+                raise
+            time.sleep(2.0 * (i + 1))
+        except (http.client.IncompleteRead, urllib.error.URLError, ConnectionError, TimeoutError):
+            if i == attempts - 1:
+                raise
+            time.sleep(2.0 * (i + 1))
+    raise RuntimeError("unreachable")
 
 
 def cached(name: str, url: str, refresh: bool = False, sha256: str | None = None) -> bytes:
@@ -93,17 +113,34 @@ def parse_eurostat_json(payload: bytes) -> pd.Series:
     return pd.Series(out, name="hicp").sort_index()
 
 
-def parse_stooq_csv(payload: bytes) -> pd.Series:
-    """A Stooq daily export with English (Date, Close) or Polish (Data, Zamkniecie) headers."""
-    df = pd.read_csv(io.BytesIO(payload))
-    cols = {c.strip().lower(): c for c in df.columns}
-    date_col = cols.get("date") or cols.get("data")
-    close_col = cols.get("close") or cols.get("zamkniecie") or cols.get("zamknięcie")
-    if date_col is None or close_col is None:
-        raise ValueError(f"unrecognised Stooq columns: {list(df.columns)}")
-    s = pd.Series(pd.to_numeric(df[close_col], errors="coerce").to_numpy(),
-                  index=pd.to_datetime(df[date_col]), name="close")
-    return s.dropna().sort_index()
+def parse_gpwb_chart(payload: bytes) -> pd.Series:
+    """GPW Benchmark chart-json reply: daily bars with a Unix time stamp at local (Warsaw) midnight; returns closes."""
+    rows = json.loads(payload)[0]["data"]
+    if not rows:
+        raise ValueError("GPW Benchmark returned no data")
+    warsaw = ZoneInfo("Europe/Warsaw")
+    idx = pd.DatetimeIndex([datetime.fromtimestamp(r["t"], warsaw).date() for r in rows])
+    s = pd.Series([float(r["c"]) for r in rows], index=idx, name="close")
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
+def _page_text(payload: bytes) -> str:
+    h = payload.decode("utf-8", "ignore")
+    h = re.sub(r"<script.*?</script>|<style.*?</style>", "", h, flags=re.S)
+    return re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", " ", h)))
+
+
+def parse_tbsp_month_dates(payload: bytes) -> list[str]:
+    """Session dates (YYYYMMDD) listed in a month view of the BondSpot TBSP.Index archive."""
+    return sorted(set(re.findall(r"tbsp_index_archiwum\?date=(\d{8})", payload.decode("utf-8", "ignore"))))
+
+
+def parse_tbsp_day(payload: bytes) -> tuple[pd.Timestamp, float]:
+    """Date and closing value from a day view of the archive ('Data Wartość otwarcia Wartość zamknięcia' table)."""
+    m = re.search(r"Wartość zamknięcia (\d{4}-\d{2}-\d{2}) (?:[\d.,]+|-) ([\d.,]+)", _page_text(payload))
+    if m is None:
+        raise ValueError("no TBSP.Index value in the page")
+    return pd.Timestamp(m.group(1)), float(m.group(2).replace(",", ""))
 
 
 # --------------------------------------------------------------------------------------------------- loaders
@@ -154,10 +191,68 @@ def load_usdpln(end: str | None = None, refresh: bool = False) -> pd.Series:
     return s
 
 
-def load_stooq_file(path: str | Path, name: str) -> pd.Series:
-    payload = Path(path).read_bytes()
-    record(f"stooq_{name}.csv", f"local file {Path(path).name}", payload)
-    return parse_stooq_csv(payload).rename(name)
+def load_wig(refresh: bool = False) -> pd.Series:
+    """WIG (total return: prices, dividends and subscription rights), daily closes from 16 April 1991, from the chart
+    service of GPW Benchmark (gpwbenchmark.pl), the index administrator."""
+    path = DATA_DIR / "gpwb_wig.csv"
+    if path.exists() and not refresh:
+        return pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0].rename("wig")
+    parts = []
+    for y0 in range(1991, date.today().year + 1, 5):
+        req = [{"isin": "PL9999999995", "mode": "RANGE", "from": f"{y0}-01-01", "to": f"{y0 + 4}-12-31"}]
+        url = "https://gpwbenchmark.pl/chart-json.php?req=" + quote(json.dumps(req, separators=(",", ":")))
+        parts.append(parse_gpwb_chart(http_get(url)))
+        time.sleep(0.5)
+    s = pd.concat(parts).sort_index()
+    s = s[~s.index.duplicated(keep="last")].rename("wig")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    s.to_csv(path)
+    record(path.name, "https://gpwbenchmark.pl/chart-json.php (ISIN PL9999999995, RANGE)", path.read_bytes())
+    return s
+
+
+def load_tbsp(refresh: bool = False, first: str = "2006-12", pause: float = 0.2) -> pd.Series:
+    """TBSP.Index month-end closes from the BondSpot archive (bondspot.pl/tbsp_index_archiwum): for each month the
+    month view gives the session dates and the day view of the last one gives the close."""
+    path = DATA_DIR / "bondspot_tbsp_month_end.csv"
+    partial = DATA_DIR / "bondspot_tbsp_partial.csv"
+    if path.exists() and not refresh:
+        return pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0].rename("tbsp")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    out: dict[pd.Timestamp, float] = {}
+    if partial.exists():
+        out = pd.read_csv(partial, index_col=0, parse_dates=True).iloc[:, 0].to_dict()
+    done = {t.to_period("M") for t in out}
+    base = "https://www.bondspot.pl/tbsp_index_archiwum"
+    current = pd.Timestamp.today().to_period("M")
+    for p in pd.period_range(first, current, freq="M"):
+        if p in done and p != current:
+            continue
+        dates = parse_tbsp_month_dates(http_get(f"{base}?month={p.month:02d}&year={p.year}"))
+        time.sleep(pause)
+        dates = [d for d in dates if d[:6] == f"{p.year}{p.month:02d}"]
+        for d in reversed(dates):  # last session first; step back if its page carries no value
+            url = f"{base}?date={d}&month={p.month:02d}&year={p.year}"
+            time.sleep(pause)
+            try:
+                day, close = parse_tbsp_day(http_get(url))
+            except ValueError:
+                continue
+            if day.strftime("%Y%m%d") != d:
+                raise ValueError(f"{url} returned the value for {day.date()}")
+            out = {k: v for k, v in out.items() if k.to_period("M") != p}
+            out[day] = close
+            pd.Series(out, name="tbsp").sort_index().to_csv(partial)
+            break
+        else:
+            if dates:
+                raise ValueError(f"no TBSP.Index value for any session of {p}")
+    s = pd.Series(out, name="tbsp").sort_index()
+    s.index.name = "date"
+    s.to_csv(path)
+    partial.unlink(missing_ok=True)
+    record(path.name, base, path.read_bytes())
+    return s
 
 
 def commodity_prices(prices: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str]]:

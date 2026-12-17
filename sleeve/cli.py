@@ -30,10 +30,8 @@ def cmd_data(args) -> None:
         series[key] = data.load_fred(key)
     series["pl_hicp"] = data.load_hicp_pl()
     series["usdpln"] = data.load_usdpln()
-    if args.wig:
-        series["wig"] = data.load_stooq_file(args.wig, "wig")
-    if args.tbsp:
-        series["tbsp"] = data.load_stooq_file(args.tbsp, "tbsp")
+    series["wig"] = data.load_wig()
+    series["tbsp"] = data.load_tbsp()
     cov = data.coverage(series)
     with pd.option_context("display.max_rows", 200, "display.width", 140):
         print(cov.to_string(index=False))
@@ -67,14 +65,12 @@ def us_inputs(cfg, sample: str) -> analysis.SampleInputs:
         window=SAMPLES[sample], ucits_groups=groups)
 
 
-def pl_inputs(cfg, sample: str, wig: str, tbsp: str | None) -> analysis.SampleInputs:
+def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
     _, lvl, sectors = _sepp()
-    equity = data.monthly_returns(data.month_end_values(data.load_stooq_file(wig, "wig")))
+    equity = data.monthly_returns(data.month_end_values(data.load_wig()))
     bond = par_bond_monthly_return(data.load_fred("pl_10y"), cfg.bond_maturity)
-    extra = {}
-    if tbsp:
-        tb = data.monthly_returns(data.month_end_values(data.load_stooq_file(tbsp, "tbsp")))
-        extra["bond_tracking_vs_tbsp"] = tracking(bond, tb)
+    tb = data.monthly_returns(data.month_end_values(data.load_tbsp()))
+    extra = {"bond_tracking_vs_tbsp": tracking(bond.loc[SAMPLES[sample][0]:SAMPLES[sample][1]], tb)}
     hicp = data.load_hicp_pl()
     fx = data.monthly_returns(data.month_end_values(data.load_usdpln()))
     return analysis.SampleInputs(
@@ -104,9 +100,7 @@ def cmd_run(args) -> None:
     if args.sample.startswith("us"):
         inp = us_inputs(cfg, args.sample)
     else:
-        if not args.wig:
-            raise SystemExit("the Polish sample needs --wig (a Stooq daily export of WIG)")
-        inp = pl_inputs(cfg, args.sample, args.wig, args.tbsp)
+        inp = pl_inputs(cfg, args.sample)
     inp.regime_premium = args.regime_premium
     out = analysis.run_sample(inp, cfg)
     out.update(inp.extra)
@@ -119,8 +113,6 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="sleeve", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("data", help="download the public sources and print their first and last dates")
-    p.add_argument("--wig", help="Stooq daily export of WIG (CSV)")
-    p.add_argument("--tbsp", help="Stooq daily export of TBSP (CSV)")
     p.set_defaults(fn=cmd_data)
     p = sub.add_parser("check-signal", help="reproduce the trend benchmark of commodity-momentum-analysis")
     p.set_defaults(fn=cmd_check_signal)
@@ -128,8 +120,6 @@ def main(argv: list[str] | None = None) -> None:
     p.set_defaults(fn=cmd_regimes)
     p = sub.add_parser("run", help="score one sample (after registration)")
     p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
-    p.add_argument("--wig")
-    p.add_argument("--tbsp")
     p.add_argument("--regime-premium", type=float, default=None,
                    help="sleeve-minus-baseline real return in regimes, a year, for the power check "
                         "(default: the config value from Neville et al.)")

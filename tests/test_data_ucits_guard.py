@@ -27,10 +27,59 @@ def test_parse_eurostat_json():
     assert list(s.index.astype(str)) == ["1996-01", "1996-03"] and s.iloc[0] == 27.95
 
 
-@pytest.mark.parametrize("header", ["Date,Open,High,Low,Close,Volume", "Data,Otwarcie,Najwyzszy,Najnizszy,Zamkniecie,Wolumen"])
-def test_parse_stooq_csv(header):
-    s = data.parse_stooq_csv(f"{header}\n2020-01-02,1,2,0.5,1.5,10\n2020-01-03,1,2,0.5,1.6,10\n".encode())
-    assert s.iloc[-1] == 1.6 and s.index[0] == pd.Timestamp("2020-01-02")
+def test_parse_gpwb_chart_uses_warsaw_dates():
+    # 671752800 = 1991-04-16 00:00 CEST (first WIG session); 1577919600 = 2020-01-02 00:00 CET
+    rows = [{"t": 1577919600, "o": 2, "c": 65000.5, "h": 2, "l": 2}, {"t": 671752800, "o": 1, "c": 1000, "h": 1, "l": 1}]
+    s = data.parse_gpwb_chart(json.dumps([{"data": rows}]).encode())
+    assert list(s.index) == [pd.Timestamp("1991-04-16"), pd.Timestamp("2020-01-02")] and s.iloc[-1] == 65000.5
+    with pytest.raises(ValueError):
+        data.parse_gpwb_chart(b'[{"data": []}]')
+
+
+SIDEBAR = ("<div>TBSP.Index &reg; 2026-12-16 Warto&#347;&#263; otwarcia: Warto&#347;&#263;: 2278.52 "
+           "Warto&#347;&#263; zamkni&#281;cia: Warto&#347;&#263;: 2277.82</div>")
+
+
+def _day_page(day: str | None) -> bytes:
+    table = "<h2>Dane archiwalne TBSP.Index</h2><table><tr><th>Data</th><th>Warto&#347;&#263; otwarcia</th>"
+    table += "<th>Warto&#347;&#263; zamkni&#281;cia</th></tr>"
+    if day:
+        table += f"<tr><td>{day}</td><td>1914.47</td><td>1,912.18</td></tr>"
+    return f"<html><script>var x = 'Wartość zamknięcia 1999-01-01 1 2';</script>{SIDEBAR}{table}</table></html>".encode()
+
+
+def test_parse_tbsp_pages():
+    month = (b'<a href="tbsp_index_archiwum?date=20191230&amp;month=12&amp;year=2019">30</a>'
+             b'<a href="tbsp_index_archiwum?date=20191202&amp;month=12&amp;year=2019">2</a>')
+    assert data.parse_tbsp_month_dates(month) == ["20191202", "20191230"]
+    assert data.parse_tbsp_day(_day_page("2019-12-30")) == (pd.Timestamp("2019-12-30"), 1912.18)
+    with pytest.raises(ValueError):  # the sidebar's current value must not be read as the archive value
+        data.parse_tbsp_day(_day_page(None))
+
+
+def test_load_tbsp_steps_back_and_resumes(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(data, "MANIFEST", tmp_path / "manifest.json")
+    monkeypatch.setattr(pd.Timestamp, "today", classmethod(lambda cls: pd.Timestamp("2021-12-05")))
+    months = {"11": ["20211126", "20211129", "20211130"], "12": ["20211201", "20211203"]}
+    calls = []
+
+    def fake_get(url, **_):
+        calls.append(url)
+        q = dict(kv.split("=") for kv in url.split("?")[1].split("&"))
+        if "date" not in q:
+            return "".join(f'<a href="tbsp_index_archiwum?date={d}&amp;month={q["month"]}">' for d in
+                           months.get(q["month"], [])).encode()
+        d = q["date"]
+        return _day_page(None if d == "20211130" else f"{d[:4]}-{d[4:6]}-{d[6:]}")
+
+    monkeypatch.setattr(data, "http_get", fake_get)
+    s = data.load_tbsp(first="2021-10", pause=0)
+    assert [d.date().isoformat() for d in s.index] == ["2021-11-29", "2021-12-03"]
+    assert (tmp_path / "bondspot_tbsp_month_end.csv").exists() and not (tmp_path / "bondspot_tbsp_partial.csv").exists()
+    assert "bondspot_tbsp_month_end.csv" in json.loads((tmp_path / "manifest.json").read_text())
+    calls.clear()
+    assert data.load_tbsp().equals(s) and not calls  # cached: no requests
 
 
 def test_cash_return_uses_last_months_rate():
