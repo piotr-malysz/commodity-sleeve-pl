@@ -1,6 +1,6 @@
 # Commodities in a PLN multi-asset portfolio
 
-**Question.** Should a Polish 40/60 portfolio (WIG and Polish government bonds) hold commodities, in what form
+**Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
 **Answer.** Not known yet. The research plan is in [PLAN.md](PLAN.md); it is a draft until the open decisions at its
@@ -13,7 +13,7 @@ end are closed and it is committed as registered. Until then the code refuses to
       stationary bootstrap, SPA), UCITS checks, power check, cost sensitivity, run guards
 - [x] Tests on synthetic data (look-ahead, currency identity, constant prices, regimes, crises, statistics, guards)
 - [x] Check: the trend signal reproduces commodity-momentum-analysis (0.94 and 0.77, `results/check_signal.json`)
-- [x] Baseline mix: 40/60 as the headline, 60/40 as a sensitivity (`mix_sensitivity.csv`)
+- [x] Baseline mix: 60/40 as the headline, 40/60 added as a sensitivity (`mix_sensitivity.csv`)
 - [ ] Sensitivities still to code: trades one session later, US sample from 1983, block lengths 3 and 12, the AQR
       cross-check
 - [ ] Plan registered
