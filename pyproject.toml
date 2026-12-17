@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "commodity-sleeve-pl"
 version = "0.1.0"
-description = "Should a Polish 60/40 portfolio hold commodities, in what form, how much, and with or without a dollar hedge?"
+description = "Should a Polish 40/60 portfolio hold commodities, in what form, how much, and with or without a dollar hedge?"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0",
