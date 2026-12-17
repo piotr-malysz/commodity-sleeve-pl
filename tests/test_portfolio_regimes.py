@@ -32,33 +32,49 @@ def test_rebalancing_costs_are_charged_on_drift():
     assert gap.iloc[0] == 0.0 and (gap.iloc[1:] > 0).all() and gap.max() < 0.001
 
 
-def _hill(n, start, peak, top, base=0.02):
-    x = np.full(n, base)
-    x[start:peak + 1] = np.linspace(base, top, peak - start + 1)
-    down = np.linspace(top, base, peak - start + 1)
-    x[peak:peak + len(down)] = down[:len(x[peak:peak + len(down)])]
-    return x
+def _months(n, start="1970-01"):
+    return pd.period_range(start, periods=n, freq="M")
 
 
-def test_regimes_find_trough_and_peak():
-    n = 240
-    x = _hill(n, 30, 60, 0.12) + np.where(np.arange(n) > 140, _hill(n, 150, 170, 0.04) - 0.02, 0.0)
-    x += np.where(np.arange(n) > 180, _hill(n, 190, 215, 0.08) - 0.02, 0.0)
-    infl = pd.Series(x, index=pd.period_range("1970-01", periods=n, freq="M"))
-    reg = regimes.inflation_regimes(infl, 0.05, 6)
-    assert len(reg) == 2  # the 4% hill does not count
+def test_regime_runs_from_after_the_trough_to_the_peak():
+    x = np.full(120, 0.03)
+    x[30:61] = np.linspace(0.03, 0.12, 31)
+    x[61:90] = np.linspace(0.12, 0.03, 29)
+    infl = pd.Series(x, index=_months(120))
+    reg = regimes.inflation_regimes(infl)
+    assert len(reg) == 1
     assert reg.iloc[0]["peak"] == infl.index[60]
     assert reg.iloc[0]["trough"] == infl.index[30]  # latest month at the minimum before the run
-    assert reg.iloc[1]["peak"] == infl.index[215]
-    mask = regimes.episode_mask(infl.index, reg, "start", "peak")
-    assert mask.sum() == (60 - 30) + (215 - reg.iloc[1]["trough"].ordinal + infl.index[0].ordinal)
+    assert reg.iloc[0]["start"] == infl.index[31]
+    assert regimes.episode_mask(infl.index, reg, "start", "peak").sum() == 30
 
 
-def test_close_runs_are_merged():
-    x = np.full(60, 0.02)
-    x[10:20], x[23:30] = 0.06, 0.07
-    reg = regimes.inflation_regimes(pd.Series(x, index=pd.period_range("1980-01", periods=60, freq="M")), 0.05, 6)
-    assert len(reg) == 1 and reg.iloc[0]["peak_inflation"] == pytest.approx(0.07)
+def test_start_waits_for_inflation_to_leave_two_percent():
+    x = np.r_[np.full(21, -0.01), np.full(19, 0.03), [0.019], np.full(9, 0.025), np.linspace(0.03, 0.08, 11),
+              np.full(20, 0.03)]
+    infl = pd.Series(x, index=_months(len(x)))
+    reg = regimes.inflation_regimes(infl)
+    assert reg.iloc[0]["trough"] == infl.index[20]
+    assert reg.iloc[0]["start"] == infl.index[41]  # the month after the last month below 2%
+
+
+def test_runs_merge_unless_inflation_halves():
+    def series(dip, rise_from):
+        x = np.full(80, 0.03)
+        x[5:20] = np.linspace(0.03, 0.08, 15)
+        x[20:26] = dip
+        x[26:36] = np.linspace(rise_from, 0.07, 10)
+        return pd.Series(x, index=_months(80))
+    one = regimes.inflation_regimes(series(0.045, 0.045))  # stays above half of the 8% peak: one regime
+    assert len(one) == 1 and one.iloc[0]["peak_inflation"] == pytest.approx(0.08)
+    two = regimes.inflation_regimes(series(0.03, 0.035))   # falls below 4%: a new regime
+    assert len(two) == 2 and two.iloc[1]["start"] == pd.Period("1972-03", freq="M")
+
+
+def test_short_regimes_are_dropped():
+    x = np.full(60, 0.03)
+    x[20:24] = [0.04, 0.05, 0.06, 0.03]
+    assert regimes.inflation_regimes(pd.Series(x, index=_months(60))).empty
 
 
 def test_crisis_episodes():

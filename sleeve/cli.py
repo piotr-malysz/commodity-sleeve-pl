@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, data, guard, regimes, report
+from . import analysis, data, guard, regimes, report, ucits
 from .bonds import par_bond_monthly_return, tracking
 from .config import DEFAULT, SAMPLES, US_BOND, US_EQUITY
 from .sleeves import build_sleeves, reference_tsmom_daily
@@ -63,7 +63,8 @@ def us_inputs(cfg, sample: str) -> analysis.SampleInputs:
     return analysis.SampleInputs(
         name=sample, equity=(eq + cash).dropna(), bond=(bd + cash).dropna(), cash=cash,
         inflation=data.inflation_monthly(cpi), inflation_yoy=regimes.yoy(cpi),
-        sleeves=build_sleeves(lvl, sectors, cfg), sectors=sectors, window=SAMPLES[sample])
+        sleeves=build_sleeves(lvl, sectors, cfg, groups := ucits.commodity_groups(lvl)), sectors=sectors,
+        window=SAMPLES[sample], ucits_groups=groups)
 
 
 def pl_inputs(cfg, sample: str, wig: str, tbsp: str | None) -> analysis.SampleInputs:
@@ -79,16 +80,17 @@ def pl_inputs(cfg, sample: str, wig: str, tbsp: str | None) -> analysis.SampleIn
     return analysis.SampleInputs(
         name=sample, equity=equity, bond=bond, cash=data.rate_to_cash_return(data.load_fred("pl_3m")),
         inflation=data.inflation_monthly(hicp), inflation_yoy=regimes.yoy(hicp),
-        sleeves=build_sleeves(lvl, sectors, cfg), sectors=sectors, window=SAMPLES[sample],
-        cash_usd=data.rate_to_cash_return(data.load_fred("us_tbill")), fx_return=fx, extra=extra)
+        sleeves=build_sleeves(lvl, sectors, cfg, groups := ucits.commodity_groups(lvl)), sectors=sectors,
+        window=SAMPLES[sample], cash_usd=data.rate_to_cash_return(data.load_fred("us_tbill")), fx_return=fx,
+        extra=extra, ucits_groups=groups)
 
 
 def cmd_regimes(args) -> None:
     guard.require_registered()
-    us = regimes.inflation_regimes(regimes.yoy(data.load_fred("us_cpi")), DEFAULT.regime_threshold,
-                                   DEFAULT.regime_merge_gap)
-    pl = regimes.inflation_regimes(regimes.yoy(data.load_hicp_pl()), DEFAULT.regime_threshold,
-                                   DEFAULT.regime_merge_gap)
+    c = DEFAULT
+    rule = (c.regime_threshold, c.regime_floor, c.regime_reset, c.regime_min_months)
+    us = regimes.inflation_regimes(regimes.yoy(data.load_fred("us_cpi")), *rule)
+    pl = regimes.inflation_regimes(regimes.yoy(data.load_hicp_pl()), *rule)
     table = pd.concat({"US": us, "PL": pl}, names=["country", "n"]).reset_index(level=0)
     RESULTS.mkdir(exist_ok=True)
     table.to_csv(RESULTS / "regimes.csv", index=False)
@@ -129,7 +131,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--wig")
     p.add_argument("--tbsp")
     p.add_argument("--regime-premium", type=float, default=None,
-                   help="annual commodity real return in regimes (Neville et al.), for the power check")
+                   help="sleeve-minus-baseline real return in regimes, a year, for the power check "
+                        "(default: the config value from Neville et al.)")
     p.add_argument("--force", action="store_true", help="rescore a score-once sample (must be declared)")
     p.set_defaults(fn=cmd_run)
     args = ap.parse_args(argv)

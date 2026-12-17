@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sleeve import analysis
+from sleeve import analysis, ucits
 from sleeve.config import DEFAULT
 from sleeve.data import monthly_returns
 from sleeve.sleeves import build_sleeves
@@ -12,6 +12,7 @@ from sleeve.sleeves import build_sleeves
 from .conftest import synthetic_prices
 
 CFG = DEFAULT.with_(min_history_months=12, n_boot=99)
+
 
 
 def _inputs(prices, sectors, pln: bool) -> analysis.SampleInputs:
@@ -23,10 +24,11 @@ def _inputs(prices, sectors, pln: bool) -> analysis.SampleInputs:
     cash = pd.Series(0.002, index=months)
     cpi = pd.Series(100.0 * np.cumprod(1 + np.r_[np.full(n // 2, 0.002), np.full(n - n // 2, 0.006)]),
                     index=months)
+    groups = ucits.commodity_groups(prices)
     inp = analysis.SampleInputs(
         name="synthetic", equity=eq, bond=bd, cash=cash, inflation=monthly_returns(cpi),
-        inflation_yoy=(cpi / cpi.shift(12) - 1).dropna(), sleeves=build_sleeves(prices, sectors, CFG),
-        sectors=sectors, window=(str(months[30]), str(months[-1])))
+        inflation_yoy=(cpi / cpi.shift(12) - 1).dropna(), sleeves=build_sleeves(prices, sectors, CFG, groups),
+        sectors=sectors, window=(str(months[30]), str(months[-1])), ucits_groups=groups)
     if pln:
         inp.cash_usd = pd.Series(0.001, index=months)
         inp.fx_return = pd.Series(rng.normal(0.0, 0.03, n), index=months) - 0.3 * eq
@@ -46,7 +48,10 @@ def test_run_sample(sectors, pln):
     assert ("H4_cvar_unhedged_minus_hedged" in hyp) == pln
     assert 0.0 <= hyp["H2"]["p_value"] <= 1.0
     assert 0.0 <= out["spa"]["p_consistent"] <= 1.0
-    assert set(out["ucits"]["sleeve"]) == {"L0", "L_static", "T_static", "M_static"}
+    assert set(out["ucits"]["sleeve"]) == {"L0", "L0_ucits", "L_static", "T_static", "M_static"}
+    u = out["ucits"].set_index("sleeve")
+    assert u.loc["L0_ucits", "share_of_months_in_breach_20"] == 0.0
+    assert [p["premium_annual"] for p in out["power"]] == [0.20, 0.10]
     mix = out["mix_sensitivity"]
     assert sorted(mix["equity_weight"].unique()) == [0.4, 0.6]
     assert len(mix) == 2 * (1 + 3) and mix["sharpe_diff_T_minus_L"].notna().sum() == 2

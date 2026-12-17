@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from . import costs
+from . import costs, ucits
 from .config import SECTOR_COST_BPS, Config
 from .data import month_end_values, monthly_returns
 
@@ -121,12 +121,16 @@ def assemble(name: str, weights: pd.DataFrame, r_monthly: pd.DataFrame, sectors:
                   unit_cost=costs.unit_trade_cost(weights, rt))
 
 
-def build_sleeves(lvl: pd.DataFrame, sectors: dict[str, str], cfg: Config) -> dict[str, Sleeve]:
-    """All sleeves of the plan: L0, and L, T, M under 'static' and 'ewma' scaling (keys like 'T_static')."""
+def build_sleeves(lvl: pd.DataFrame, sectors: dict[str, str], cfg: Config,
+                  groups: pd.DataFrame | None = None) -> dict[str, Sleeve]:
+    """All sleeves of the plan: L0, and L, T, M under 'static' and 'ewma' scaling (keys like 'T_static'). With the
+    UCITS commodity groups, also L0_ucits: L0 with every commodity capped at 20% (PLAN.md, "UCITS constraints")."""
     r_daily = daily_returns(lvl)
     r_monthly = monthly_returns(month_end_values(lvl))
     raw_l, raw_t = long_only_raw(lvl, cfg), trend_raw(lvl, cfg)
     out = {"L0": assemble("L0", raw_l, r_monthly, sectors)}
+    if groups is not None:
+        out["L0_ucits"] = assemble("L0_ucits", ucits.capped_weights(raw_l, groups), r_monthly, sectors)
     for method in ("static", "ewma"):
         wl = scaled(raw_l, r_daily, cfg, method)
         wt = scaled(raw_t, r_daily, cfg, method)

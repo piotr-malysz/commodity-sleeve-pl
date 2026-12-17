@@ -26,34 +26,45 @@ def _runs(flags: pd.Series) -> list[tuple[int, int]]:
     return out
 
 
-def inflation_regimes(infl: pd.Series, threshold: float = 0.05, merge_gap: int = 6) -> pd.DataFrame:
+def inflation_regimes(infl: pd.Series, threshold: float = 0.05, floor: float = 0.02, reset: float = 0.5,
+                      min_months: int = 6) -> pd.DataFrame:
     """Regimes after Neville et al. (2021), with the operational rule of PLAN.md:
-    runs at or above `threshold` separated by `merge_gap` months or fewer are merged; the peak is the highest month
-    of the merged run; the trough is the lowest month between the previous peak (or the start) and the start of the
-    run, the latest if tied; the regime runs from the month after the trough to the peak, inclusive."""
+
+    - runs of months with inflation at or above `threshold` are merged unless inflation falls below `reset` times
+      the peak of the earlier run in between (a new episode needs inflation to have halved);
+    - the peak, which ends the regime, is the month of highest inflation in the merged run;
+    - the start is the later of the month after the trough (the lowest month between the previous regime's peak, or
+      the start of the series, and the first month of the run, the latest if tied) and the month after inflation
+      was last below `floor` in that stretch, if it was;
+    - regimes shorter than `min_months` from start to peak, inclusive, are dropped."""
     infl = infl.dropna()
-    runs = _runs(infl >= threshold)
-    merged: list[list[int]] = []
-    for s, e in runs:
-        if merged and s - merged[-1][1] - 1 <= merge_gap:
-            merged[-1][1] = e
-        else:
-            merged.append([s, e])
-    rows, prev_peak = [], -1
     vals = infl.to_numpy()
+    merged: list[list[int]] = []
+    for s, e in _runs(infl >= threshold):
+        if merged:
+            ps, pe = merged[-1]
+            peak_val = vals[ps:pe + 1].max()
+            if vals[pe + 1:s].min() >= reset * peak_val:
+                merged[-1][1] = e
+                continue
+        merged.append([s, e])
+    rows, prev_peak = [], -1
     for s, e in merged:
         peak = s + int(vals[s:e + 1].argmax())
-        lo, hi = prev_peak + 1, s
-        window = vals[lo:hi + 1]
+        lo = prev_peak + 1
+        window = vals[lo:s + 1]
         trough = lo + int(len(window) - 1 - window[::-1].argmin())
-        if trough >= peak:
-            prev_peak = peak
-            continue
-        rows.append({"trough": infl.index[trough], "start": infl.index[trough + 1], "peak": infl.index[peak],
-                     "trough_inflation": float(vals[trough]), "peak_inflation": float(vals[peak]),
-                     "months": peak - trough})
+        start = trough + 1
+        below = [lo + i for i, v in enumerate(vals[lo:s]) if v < floor]
+        if below:
+            start = max(start, below[-1] + 1)
         prev_peak = peak
-    return pd.DataFrame(rows, columns=["trough", "start", "peak", "trough_inflation", "peak_inflation", "months"])
+        if peak - start + 1 < min_months:
+            continue
+        rows.append({"start": infl.index[start], "peak": infl.index[peak], "trough": infl.index[trough],
+                     "start_inflation": float(vals[start]), "peak_inflation": float(vals[peak]),
+                     "months": peak - start + 1})
+    return pd.DataFrame(rows, columns=["start", "peak", "trough", "start_inflation", "peak_inflation", "months"])
 
 
 def episode_mask(index: pd.Index, episodes: pd.DataFrame, start_col: str, end_col: str) -> pd.Series:
