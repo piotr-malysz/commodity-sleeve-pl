@@ -51,10 +51,10 @@ Trend and volatility scaling:
 Polish studies (all in sample, none uses investable futures with costs, a holdout or the currency decision):
 - Kurach (2012), Financial Internet Quarterly e-Finanse 8(3), 26-36: commodities are moderately correlated with
   equities, and less so in PLN than in USD.
-- Potrykus (Finanse, Komitet Nauk o Finansach PAN, pp. 258-275; sample 2000-04/2015): World Bank spot prices of 29
+- Potrykus (2016), Finanse 1(9), 257-275 (monthly, 2000-01 to 2015-04): World Bank spot prices of 29
   commodities with WIG; in-sample mean-variance portfolios are dominated by commodities. Spot prices are not
   investable, and in-sample optimisation overstates the case; this project uses futures, costs and a holdout.
-- Pruchnicka-Grabias (PAN, chapter "Miedź w dywersyfikacji portfela inwestycyjnego"; weekly 2005-2021): copper
+- Pruchnicka-Grabias (2022), chapter 7 of Finanse osobiste, PAN, 107-119 (weekly, 2005-01-31 to 2021-11-28): copper
   futures lower the risk of a WIG20TR portfolio, with higher returns only in copper uptrends.
 - Dittmann (2023), Annales UMCS sectio H 57(2), 27-50: commodity funds were the fund type suitable for protecting the
   real value of capital in Poland from May 2021 to May 2022.
@@ -84,13 +84,13 @@ constraint.
 | source | content | access | handling |
 |---|---|---|---|
 | ArturSepp/TrendFollowingSystems, commit 6d886c6aa755ab28354ff99d95e2ed6f3ba872b6, file tf_system_data_prices.csv (sha256 454c0292dea4d817...) | back-adjusted generic futures, daily to 2026-07-10: 27-33 commodities; ES1 (S&P 500) and TY1 (10-year T-note) from 1962 | free, GitHub | downloaded at run time, not redistributed; the same file as commodity-momentum-analysis |
-| GPW Benchmark, chart service of gpwbenchmark.pl, ISIN PL9999999995 | WIG, daily closes from 1991-04-16 (base 1000); a total return index: prices, dividends and subscription rights (index card) | free, no key; terms of use to be read | downloaded at run time in five-year requests; not redistributed |
-| BondSpot, TBSP.Index archive (bondspot.pl/tbsp_index_archiwum) | TBSP.Index, fixed-rate Polish treasury bonds, total return (prices, accrued interest, coupons), month-end closes from 2006-12-29 (base 1000) | free, no key; terms of use to be read | the close of the last session listed for each month, read from its day page (about 480 requests, cached); not redistributed |
+| GPW Benchmark, chart service of gpwbenchmark.pl, ISIN PL9999999995 | WIG, daily closes from 1991-04-16 (base 1000); a total return index: prices, dividends and subscription rights (index card) | free, no key; the site's legal notice is a disclaimer only; using GPW indices in business, including as a fund's benchmark, needs an agreement with GPW Benchmark (GPW price list, fee code 146) | downloaded at run time in five-year requests; not redistributed |
+| BondSpot, TBSP.Index archive (bondspot.pl/tbsp_index_archiwum) | TBSP.Index, fixed-rate Polish treasury bonds, total return (prices, accrued interest, coupons), month-end closes from 2006-12-29 (base 1000) | free, no key; delayed data are free to receive, but redistributing them, website data included, needs a licence (BondSpot market data policy, §2 and §6); the legal notice is a disclaimer only | the close of the last session listed for each month, read from its day page (about 480 requests, cached); not redistributed |
 | FRED / OECD | Poland 10-year yield IRLTLT01PLM156N (2001-01 to 2026-10 at the check); Poland 3-month interbank rate IR3TIB01PLM156N (1991-06 to 2026-10) | free | downloaded at run time |
 | FRED | US CPI, headline, not seasonally adjusted (CPIAUCNS, from 1913); 3-month T-bill (TB3MS, from 1934) | public domain | downloaded at run time |
 | NBP API (api.nbp.pl) | USD/PLN mid fixing, table A, from 2002-01-02 (earlier dates return no data) | free, no key | downloaded at run time, in 90-day requests |
 | Eurostat, dataset prc_hicp_minr (HICP, ECOICOP ver. 2), geo PL, coicop18 TOTAL, unit I25 | Polish inflation, monthly index, 1996-01 to 2026-10 at the check | free | downloaded at run time; the older dataset prc_hicp_midx ends in 2025-12, and the OECD CPI for Poland on FRED (CPALTT01PLM659N) in 2025-03 |
-| AQR, "Commodities for the Long Run" index data | long-only commodity index, monthly | free download; terms to be read | cross-check only |
+| AQR data library, "Commodities for the Long Run: Index Level Data, Monthly" (updated data of Levine et al. 2018) | equal-weight long-only commodity futures index, monthly, from 1877 | free download; AQR asks users to credit "AQR Capital Management, LLC"; the site's terms of use forbid copying, distributing or publishing its information without AQR's written consent | cross-check only: downloaded at run time and not committed; only the correlation with L is reported, no AQR series or chart; credited to AQR Capital Management, LLC |
 
 Notes:
 - ES1 and TY1 start in 1962, before the S&P 500 and 10-year note futures were listed (1982); the pre-listing history
@@ -99,6 +99,9 @@ Notes:
   month's yield and repriced at this month's yield (dirty price), checked against TBSP where both exist (from 2007).
 - The OECD yields and interbank rates on FRED are monthly averages, not month-end values, so the synthetic bond and
   the PLN cash return are smoothed approximations; TBSP is the check on the bond.
+- Use of the data: data/ is in .gitignore, so no source series is committed or published; the repository publishes
+  only statistics computed from them. A fund that used WIG or TBSP.Index as its benchmark, or built a product on
+  them, would need an agreement with GPW Benchmark, the administrator of both under the Benchmarks Regulation.
 
 ## Samples
 
@@ -319,7 +322,7 @@ regime was computed.
 - NBP: table A USD from 2002-01-02; a request for December 2001 returns "no data".
 - Sepp file at the pinned commit: SHA-256 matches; ES1 and TY1 from 1962; data end 2026-07-10.
 - Stooq and Yahoo Finance: not used. Stooq needs a personal API key and a browser check; Yahoo refuses requests from
-  the build environment (HTTP 429). WIG and TBSP come from the index administrators instead (next point).
+  the build environment (HTTP 429). WIG and TBSP come from the index administrators instead (see below).
 - 2026-12-17: US inflation regimes recomputed from CPI to check the regime rule (see "Regimes and crises"); ESMA
   commodity groups and the feasibility of a 20%-capped L0 computed from the futures (structure only, see "UCITS
   constraints"). Still no portfolio or sleeve return was computed, and no Polish series beyond its dates.
@@ -329,6 +332,12 @@ regime was computed.
   session differs from the last stock session by one or two days, because the two markets kept different holidays.
   Besides dates, the only levels seen were the two base values and three TBSP closes used to test the parser; no
   return was computed.
+- 2026-12-17: the GPW Benchmark chart service also answers for the TBSP.Index ISIN (PL9999996652), but only from
+  2011-03 and with levels that differ from the BondSpot archive by a ratio that is not constant (1353.01 against
+  2277.82 on 2026-12-16), and the index card under that ISIN describes GPWB-B1Y3Y; it is not used. Only the levels
+  of the two series were compared.
+- 2026-12-17: terms of use read for AQR, GPW Benchmark and BondSpot (see "Data"). Reading the AQR spreadsheet's
+  tabs printed its first data row (1877-02), which lies outside every sample.
 
 ## Open decisions before this plan is committed
 
@@ -341,9 +350,9 @@ regime was computed.
    2026-06 (197 months, 2022 included).
 5. ~~Polish inflation source~~: closed on 2026-12-13, Eurostat prc_hicp_minr (the only source that is both current
    and monthly back to 2002).
-6. Remaining data checks: the terms of use of the AQR, GPW Benchmark and BondSpot data; bibliographic details of
-   the two PAN publications. (The WIG and TBSP sources were settled on 2026-12-17: GPW Benchmark and BondSpot, see
-   "Data".)
+6. ~~Remaining data checks~~: closed on 2026-12-17. WIG from GPW Benchmark and TBSP.Index from BondSpot; the terms
+   of use of AQR, GPW Benchmark and BondSpot are recorded under "Data" (no source data are redistributed, AQR is
+   credited, only its correlation with L is published); both PAN publications are identified under "References".
 7. ~~UCITS limits~~: closed on 2026-12-17 against ESMA/2014/937 paras 49-51 and the ESMA Q&A 7k (see "UCITS
    constraints").
 8. ~~Power premium~~: closed on 2026-12-17, 20 points a year for the sleeve against the baseline (Neville et al.,
@@ -352,6 +361,8 @@ regime was computed.
 
 ## References
 
+- AQR Capital Management, LLC, Commodities for the Long Run: Index Level Data, Monthly, AQR data library
+  (aqr.com/Insights/Datasets), updated monthly.
 - Baltas, N. and Kosowski, R. (2020), Demystifying time-series momentum strategies, in Market Momentum: Theory and
   Practice, Wiley.
 - Bhardwaj, G., Gorton, G. and Rouwenhorst, K. G. (2015), Facts and fantasies about commodity futures ten years
@@ -382,10 +393,10 @@ regime was computed.
   inflationary times, Journal of Portfolio Management 47(8), 8-37.
 - Politis, D. N. and Romano, J. P. (1994), The stationary bootstrap, Journal of the American Statistical Association
   89(428), 1303-1313.
-- Potrykus, M., Inwestycje w surowce w połączeniu z polskim rynkiem kapitałowym. Analiza ryzyka i efektywności,
-  Finanse (Komitet Nauk o Finansach PAN), 258-275 (year and issue to confirm; sample ends April 2015).
-- Pruchnicka-Grabias, I., Miedź w dywersyfikacji portfela inwestycyjnego, chapter 7, PAN publication (book title and
-  year to confirm).
+- Potrykus, M. (2016), Inwestycje w surowce w połączeniu z polskim rynkiem kapitałowym. Analiza ryzyka
+  i efektywności, Finanse: Czasopismo Komitetu Nauk o Finansach PAN 1(9), 257-275.
+- Pruchnicka-Grabias, I. (2022), Miedź w dywersyfikacji portfela inwestycyjnego, chapter 7 in K. Waliszewski (ed.),
+  Finanse osobiste, series Finanse 2(14), Polska Akademia Nauk, Warsaw, 107-119. ISBN 978-83-66847-27-9; CC BY 4.0.
 
 ## Added after the first run (not pre-registered)
 
