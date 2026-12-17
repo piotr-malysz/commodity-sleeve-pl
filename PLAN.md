@@ -12,7 +12,7 @@ be listed at the end under "Added after the first run (not pre-registered)".
 A Polish multi-asset fund holds Polish equities (WIG) and Polish government bonds in PLN. Should it add commodities,
 in what form, how much, and should it hedge the dollar?
 
-1. Does a commodity sleeve improve the risk-adjusted return of a 40/60 portfolio, and its real return when inflation
+1. Does a commodity sleeve improve the risk-adjusted return of a 60/40 portfolio, and its real return when inflation
    surges?
 2. Which form works better: long-only, trend (time-series momentum), or a mix of the two?
 3. Hedged or unhedged: should the sleeve's dollar exposure be hedged into PLN?
@@ -116,8 +116,8 @@ trend-Donchian mix. No stock, bond, currency or inflation series entered that re
 
 ## Portfolios
 
-- **Baseline B:** 40% equities and 60% bonds, rebalanced monthly. US: ES1 and TY1 excess returns plus the T-bill
-  rate. Poland: WIG and the synthetic bond. Sensitivity: 60/40, for B and for B + headline weight of each static
+- **Baseline B:** 60% equities and 40% bonds, rebalanced monthly. US: ES1 and TY1 excess returns plus the T-bill
+  rate. Poland: WIG and the synthetic bond. Sensitivity: 40/60, for B and for B + headline weight of each static
   sleeve, with the H2 comparison repeated (results/<sample>/mix_sensitivity.csv).
 - **Sleeve S at weight w:** (1 - w) B + w S, with w in {0, 5, 10, 15, 20}%, funded pro rata from both legs.
 - **Sleeves:**
@@ -293,8 +293,8 @@ regime was computed.
 
 ## Open decisions before this plan is committed
 
-1. ~~Baseline mix~~: closed on 2026-12-17, 40/60 as the headline (the author's choice) and 60/40 as the
-   sensitivity.
+1. ~~Baseline mix~~: closed on 2026-12-17, 60/40 as the headline and 40/60 added as a sensitivity (the author's
+   choice).
 2. ~~Bond leg~~: closed on 2026-12-17, the synthetic 10-year bond for the whole Polish sample (one method from
    2002 on); TBSP is used only to check it (correlation and tracking error).
 3. ~~Sleeve volatility target~~: closed on 2026-12-17, 10% a year for L, T and M; L0 keeps its natural volatility.
