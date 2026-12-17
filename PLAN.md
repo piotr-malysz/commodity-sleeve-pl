@@ -401,4 +401,11 @@ regime was computed.
 
 ## Added after the first run (not pre-registered)
 
-Nothing yet.
+- 2026-12-17, first run of the US research sample (results/us_research). A reporting bug was corrected; the method
+  did not change. The UCITS breach test compared exposures with a strict ">", so L0_ucits, which sits exactly on
+  the 20% cap in 1975-76, counted as a breach in 18 months through floating-point rounding (0.20000000000000004).
+  The test now allows 1e-9; on the rerun only ucits.csv changed (L0_ucits: 3.75% of months in breach before, 0%
+  after). Every other file was identical.
+- Registered checks not yet run at the first run: L against the AQR index (the plan asks for it before any test;
+  it was not coded in time), results from 1983, block lengths 3 and 12, and trades one session later. They will be
+  added before the holdout is scored.

@@ -131,6 +131,9 @@ def test_concentration_and_breaches():
     conc = ucits.concentration(w, sectors)
     assert conc["max_single"].iloc[0] == pytest.approx(0.5) and conc["max_sector"].iloc[0] == pytest.approx(0.8)
     assert list(ucits.breaches(conc)) == [True, True]
+    at_cap = pd.DataFrame({"max_single": [0.1 + 0.1 + 1e-16 * 4, 0.2001], "second_single": [0.2, 0.2]})
+    assert at_cap["max_single"].iloc[0] > 0.2  # the rounding case met in the data (1975-76)
+    assert list(ucits.breaches(at_cap)) == [False, True]
     groups = pd.DataFrame({"a": "a", "b": "a", "c": "c", "d": "d"}, index=w.index)
     merged = ucits.concentration(w, sectors, groups)
     assert merged["max_single"].iloc[0] == pytest.approx(0.8) and merged["commodities"].iloc[0] == 2
