@@ -3,8 +3,9 @@
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
-**Answer.** Not known yet. The research plan is in [PLAN.md](PLAN.md); it is a draft until the open decisions at its
-end are closed and it is committed as registered. Until then the code refuses to compute any portfolio result.
+**Answer.** Not known yet. The research plan is in [PLAN.md](PLAN.md). Its open decisions are all closed; it stays a
+draft until the author removes the draft marker in a commit, which registers it. Until then the code refuses to
+compute any portfolio result.
 
 ## Status
 
@@ -18,6 +19,8 @@ end are closed and it is committed as registered. Until then the code refuses to
       20%-capped index variant
 - [x] Power check with a known premium (Neville et al.: commodities +14% against 60/40 -6% in US regimes)
 - [x] Baseline mix: 60/40 as the headline, 40/60 added as a sensitivity (`mix_sensitivity.csv`)
+- [x] Data sources and terms: WIG from GPW Benchmark, TBSP.Index from BondSpot, AQR credited; no source data
+      committed
 - [ ] Sensitivities still to code: trades one session later, US sample from 1983, block lengths 3 and 12, the AQR
       cross-check
 - [ ] Plan registered
