@@ -295,10 +295,11 @@ regime was computed.
 
 1. ~~Baseline mix~~: closed on 2026-12-17, 40/60 as the headline (the author's choice) and 60/40 as the
    sensitivity.
-2. Bond leg: synthetic 10-year bond, or TBSP from its start date with the synthetic bond before it.
-3. Sleeve volatility target: 10% a year, or the natural volatility of L0.
-4. US split point: 2009-12 (holdout of about 16.5 years, 2022 included), or 2014-12 (five more research years,
-   holdout of about 11.5 years). Both keep 2008 in the research sample.
+2. ~~Bond leg~~: closed on 2026-12-17, the synthetic 10-year bond for the whole Polish sample (one method from
+   2002 on); TBSP is used only to check it (correlation and tracking error).
+3. ~~Sleeve volatility target~~: closed on 2026-12-17, 10% a year for L, T and M; L0 keeps its natural volatility.
+4. ~~US split point~~: closed on 2026-12-17, 2009-12: research 1970-01 to 2009-12 (480 months), holdout 2010-01 to
+   2026-06 (197 months, 2022 included).
 5. ~~Polish inflation source~~: closed on 2026-12-13, Eurostat prc_hicp_minr (the only source that is both current
    and monthly back to 2002).
 6. Remaining data checks: Stooq tickers for WIG and TBSP and their start dates; the terms of use of the AQR data;
