@@ -1,11 +1,12 @@
 # Commodities in a PLN multi-asset portfolio: research plan
 
-**DRAFT of 2026-12-13.** Written before any portfolio was built. The only data looked at so far are the first and
-last dates of each series (see "Data checks before registration") and the reproduction of an earlier, published
-trend result. The plan becomes binding when the open decisions at the end are closed and the bold draft marker is
-removed from the start of this paragraph in a commit; that commit is the registration. The code refuses to compute
-any portfolio result while this paragraph starts with the bold draft marker. Anything added after the first run will
-be listed at the end under "Added after the first run (not pre-registered)".
+**Registered on 2026-12-17.** Written before any portfolio was built; the draft of 2026-12-13 was completed by
+closing the open decisions listed at the end. Up to registration the only data looked at were the first and last
+dates of each series, the checks listed under "Data checks before registration" and the reproduction of an earlier,
+published trend result. The commit that removed the bold draft marker from the start of this paragraph is the
+registration: from it on, the questions, samples, portfolios, hypotheses, tests and decision rules here are fixed.
+Anything added after the first run will be listed at the end under "Added after the first run (not
+pre-registered)".
 
 ## Question
 

@@ -3,9 +3,9 @@
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
-**Answer.** Not known yet. The research plan is in [PLAN.md](PLAN.md). Its open decisions are all closed; it stays a
-draft until the author removes the draft marker in a commit, which registers it. Until then the code refuses to
-compute any portfolio result.
+**Answer.** Not known yet. The research plan in [PLAN.md](PLAN.md) was registered on 2026-12-17, before any
+portfolio result was computed; the results will be reported against it, and anything added later is marked as not
+pre-registered.
 
 ## Status
 
@@ -23,7 +23,7 @@ compute any portfolio result.
       committed
 - [ ] Sensitivities still to code: trades one session later, US sample from 1983, block lengths 3 and 12, the AQR
       cross-check
-- [ ] Plan registered
+- [x] Plan registered (2026-12-17)
 - [ ] US research sample
 - [ ] US holdout (scored once)
 - [ ] Polish sample (scored once)
@@ -36,7 +36,7 @@ pip install -e ".[dev]"
 pytest -q
 sleeve data                       # downloads every source into data/ and prints first and last dates
 sleeve check-signal               # reproduces the earlier trend result
-sleeve run --sample us_research   # refuses while PLAN.md is a draft
+sleeve run --sample us_research   # runs only once PLAN.md is registered
 ```
 
 WIG comes from GPW Benchmark, the index administrator (total return: prices, dividends and subscription rights;
