@@ -24,7 +24,7 @@ pre-registered.
 - [ ] Sensitivities still to code: trades one session later, US sample from 1983, block lengths 3 and 12, the AQR
       cross-check
 - [x] Plan registered (2026-12-17)
-- [ ] US research sample
+- [x] US research sample, first run 2026-12-17 (`results/us_research/`); sensitivities still to add
 - [ ] US holdout (scored once)
 - [ ] Polish sample (scored once)
 - [ ] Figures, DETAILS.md, "What this means for a portfolio manager"
