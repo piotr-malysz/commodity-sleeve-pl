@@ -50,7 +50,7 @@ SAMPLES = {
 }
 SCORE_ONCE = ("us_holdout", "pl")
 
-# UCITS index diversification: placeholders until confirmed against the ESMA guidelines (open decision 7)
+# UCITS index diversification, ESMA/2014/937 para 50: 20% per component, 35% for one in exceptional conditions
 UCITS_SINGLE_CAP = 0.20
 UCITS_EXCEPTION_CAP = 0.35
 
@@ -75,7 +75,12 @@ class Config:
     bond_trade_bps: float = 5.0
     bond_maturity: int = 10
     regime_threshold: float = 0.05
-    regime_merge_gap: int = 6
+    regime_floor: float = 0.02
+    regime_reset: float = 0.5
+    regime_min_months: int = 6
+    # Power check: commodities minus the 60/40 portfolio, annualised real return in US inflation regimes, from
+    # Neville et al. (2021), Exhibit 2: +14% against -6%. The check also runs at half of it.
+    regime_premium_annual: float = 0.20
     crisis_drawdown: float = 0.10
     tail_fraction: float = 0.10
     cvar_alpha: float = 0.05

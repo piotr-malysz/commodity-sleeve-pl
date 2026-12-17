@@ -29,6 +29,7 @@ class SampleInputs:
     cash_usd: pd.Series | None = None  # Poland only
     fx_return: pd.Series | None = None  # USD/PLN, Poland only
     regime_premium: float | None = None  # for the power check
+    ucits_groups: pd.DataFrame | None = None
     extra: dict = field(default_factory=dict)
 
     @property
@@ -111,7 +112,9 @@ class Sample:
     # ------------------------------------------------------------------------------------------- labels
 
     def regime_table(self) -> pd.DataFrame:
-        return regimes.inflation_regimes(self.inp.inflation_yoy, self.cfg.regime_threshold, self.cfg.regime_merge_gap)
+        c = self.cfg
+        return regimes.inflation_regimes(self.inp.inflation_yoy, c.regime_threshold, c.regime_floor, c.regime_reset,
+                                         c.regime_min_months)
 
     def regime_mask(self) -> pd.Series:
         return regimes.episode_mask(self.months, self.regime_table(), "start", "peak")
@@ -261,15 +264,28 @@ def cost_sensitivity(s: Sample) -> pd.DataFrame:
 
 
 def ucits_checks(s: Sample) -> pd.DataFrame:
+    """Per sleeve: how often the index would break the 20% rule (and the 20/35 rule), the typical largest commodity
+    exposure and gross notional, and the Sharpe ratio of B + headline weight of the sleeve."""
+    c = s.cfg
+    w = c.headline_weight
+    mode = "hedged" if s.inp.is_pln else "usd"
     rows = []
-    for name in ("L0", "L_static", "T_static", "M_static"):
+    for name in ("L0", "L0_ucits", "L_static", "T_static", "M_static"):
+        if name not in s.inp.sleeves:
+            continue
         sl = s.inp.sleeves[name]
-        conc = ucits.concentration(sl.weights, s.inp.sectors).reindex(s.months)
-        rows.append({"sleeve": name, "share_of_months_in_breach": float(ucits.breaches(conc).mean()),
+        conc = ucits.concentration(sl.weights.reindex(s.months).dropna(how="all"), s.inp.sectors, s.inp.ucits_groups)
+        port = s.with_sleeve(name, w, mode)
+        rows.append({"sleeve": name, "months": len(conc),
+                     "share_of_months_in_breach_20": float(ucits.breaches(conc).mean()),
+                     "share_of_months_in_breach_20_35": float(ucits.breaches(conc, with_exception=True).mean()),
                      "max_single_median": float(conc["max_single"].median()),
                      "max_sector_median": float(conc["max_sector"].median()),
+                     "commodities_median": float(conc["commodities"].median()),
                      "gross_notional_median": float(conc["gross_notional"].median()),
-                     "fund_gross_at_headline_weight": float(conc["gross_notional"].median() * s.cfg.headline_weight)})
+                     "fund_gross_at_headline_weight": float(conc["gross_notional"].median() * w),
+                     "portfolio_months": len(port),
+                     "sharpe_B_plus_headline": evaluate.sharpe(s.excess(port))})
     return pd.DataFrame(rows)
 
 
@@ -280,10 +296,11 @@ def run_sample(inp: SampleInputs, cfg: Config) -> dict[str, object]:
                               "hypotheses": hypotheses(s), "spa": spa_over_grid(s),
                               "mix_sensitivity": mix_sensitivity(s), "costs": cost_sensitivity(s),
                               "ucits": ucits_checks(s)}
-    if inp.regime_premium is not None:
+    premium = cfg.regime_premium_annual if inp.regime_premium is None else inp.regime_premium
+    if premium:
         from .power import h1_power
         b_real = s.real(s.baseline())
         l_real = s.real(s.sleeve("L_static", "hedged" if inp.is_pln else "usd"))
         out["power"] = [h1_power(b_real, l_real, s.regime_mask(), p, cfg.headline_weight, seed=cfg.seed)
-                        for p in (inp.regime_premium, inp.regime_premium / 2.0)]
+                        for p in (premium, premium / 2.0)]
     return out

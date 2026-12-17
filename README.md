@@ -13,6 +13,10 @@ end are closed and it is committed as registered. Until then the code refuses to
       stationary bootstrap, SPA), UCITS checks, power check, cost sensitivity, run guards
 - [x] Tests on synthetic data (look-ahead, currency identity, constant prices, regimes, crises, statistics, guards)
 - [x] Check: the trend signal reproduces commodity-momentum-analysis (0.94 and 0.77, `results/check_signal.json`)
+- [x] Regime rule aligned with Neville et al. (2021) and checked against their eight US regimes
+- [x] UCITS rules from ESMA/2014/937 (20% per commodity after leverage, correlated sub-categories merged) and a
+      20%-capped index variant
+- [x] Power check with a known premium (Neville et al.: commodities +14% against 60/40 -6% in US regimes)
 - [x] Baseline mix: 60/40 as the headline, 40/60 added as a sensitivity (`mix_sensitivity.csv`)
 - [ ] Sensitivities still to code: trades one session later, US sample from 1983, block lengths 3 and 12, the AQR
       cross-check
