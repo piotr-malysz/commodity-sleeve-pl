@@ -84,7 +84,8 @@ constraint.
 | source | content | access | handling |
 |---|---|---|---|
 | ArturSepp/TrendFollowingSystems, commit 6d886c6aa755ab28354ff99d95e2ed6f3ba872b6, file tf_system_data_prices.csv (sha256 454c0292dea4d817...) | back-adjusted generic futures, daily to 2026-07-10: 27-33 commodities; ES1 (S&P 500) and TY1 (10-year T-note) from 1962 | free, GitHub | downloaded at run time, not redistributed; the same file as commodity-momentum-analysis |
-| Stooq | WIG (total return index, PLN, from 1991); TBSP (Polish treasury bond index) if available | free API key since March 2026 (CAPTCHA); not reachable from the build environment | read from CSV files the user exports; not redistributed; SHA-256 of each file recorded |
+| GPW Benchmark, chart service of gpwbenchmark.pl, ISIN PL9999999995 | WIG, daily closes from 1991-04-16 (base 1000); a total return index: prices, dividends and subscription rights (index card) | free, no key; terms of use to be read | downloaded at run time in five-year requests; not redistributed |
+| BondSpot, TBSP.Index archive (bondspot.pl/tbsp_index_archiwum) | TBSP.Index, fixed-rate Polish treasury bonds, total return (prices, accrued interest, coupons), month-end closes from 2006-12-29 (base 1000) | free, no key; terms of use to be read | the close of the last session listed for each month, read from its day page (about 480 requests, cached); not redistributed |
 | FRED / OECD | Poland 10-year yield IRLTLT01PLM156N (2001-01 to 2026-10 at the check); Poland 3-month interbank rate IR3TIB01PLM156N (1991-06 to 2026-10) | free | downloaded at run time |
 | FRED | US CPI, headline, not seasonally adjusted (CPIAUCNS, from 1913); 3-month T-bill (TB3MS, from 1934) | public domain | downloaded at run time |
 | NBP API (api.nbp.pl) | USD/PLN mid fixing, table A, from 2002-01-02 (earlier dates return no data) | free, no key | downloaded at run time, in 90-day requests |
@@ -95,7 +96,7 @@ Notes:
 - ES1 and TY1 start in 1962, before the S&P 500 and 10-year note futures were listed (1982); the pre-listing history
   is a proxy built by the file's author. The US sample therefore also runs from 1983 as a sensitivity.
 - Polish bond returns: a synthetic constant-maturity 10-year par bond with annual coupons, bought at par at last
-  month's yield and repriced at this month's yield (dirty price), checked against TBSP where both exist.
+  month's yield and repriced at this month's yield (dirty price), checked against TBSP where both exist (from 2007).
 - The OECD yields and interbank rates on FRED are monthly averages, not month-end values, so the synthetic bond and
   the PLN cash return are smoothed approximations; TBSP is the check on the bond.
 
@@ -282,7 +283,7 @@ This is a modelling constraint, not legal advice.
 ```
 sleeve/
     config.py      every pre-registered parameter in one place
-    data.py        Sepp file, FRED, NBP, Eurostat downloads; Stooq exports read from local files; SHA-256 manifest
+    data.py        Sepp file, FRED, NBP, Eurostat downloads; GPW Benchmark (WIG), BondSpot (TBSP); SHA-256 manifest
     bonds.py       synthetic constant-maturity bond returns from yields; TBSP check
     sleeves.py     L, T, M, L0; static and EWMA scaling; reference daily trend (commodity-momentum-analysis)
     currency.py    hedged and unhedged conversion, forward carry
@@ -317,24 +318,32 @@ regime was computed.
 - Eurostat: prc_hicp_minr, PL, TOTAL, I25: 1996-01 to 2026-10; prc_hicp_midx ends 2025-12.
 - NBP: table A USD from 2002-01-02; a request for December 2001 returns "no data".
 - Sepp file at the pinned commit: SHA-256 matches; ES1 and TY1 from 1962; data end 2026-07-10.
-- Stooq: not reachable from the build environment; WIG and TBSP come from files exported by the user.
+- Stooq and Yahoo Finance: not used. Stooq needs a personal API key and a browser check; Yahoo refuses requests from
+  the build environment (HTTP 429). WIG and TBSP come from the index administrators instead (next point).
 - 2026-12-17: US inflation regimes recomputed from CPI to check the regime rule (see "Regimes and crises"); ESMA
   commodity groups and the feasibility of a 20%-capped L0 computed from the futures (structure only, see "UCITS
   constraints"). Still no portfolio or sleeve return was computed, and no Polish series beyond its dates.
+- 2026-12-17: WIG from GPW Benchmark: 1991-04-16 to 2026-12-16, 8473 sessions, longest gap between sessions 14
+  days. TBSP.Index from BondSpot: month-end closes 2006-12-29 to 2026-12-16, 241 months, none missing. The archive
+  lists 2021-11-30 but shows no value for it, so 2021-11-29 is used. In four Decembers (2007-2010) the last bond
+  session differs from the last stock session by one or two days, because the two markets kept different holidays.
+  Besides dates, the only levels seen were the two base values and three TBSP closes used to test the parser; no
+  return was computed.
 
 ## Open decisions before this plan is committed
 
 1. ~~Baseline mix~~: closed on 2026-12-17, 60/40 as the headline and 40/60 added as a sensitivity (the author's
    choice).
 2. ~~Bond leg~~: closed on 2026-12-17, the synthetic 10-year bond for the whole Polish sample (one method from
-   2002 on); TBSP is used only to check it (correlation and tracking error).
+   2002 on); TBSP is used only to check it (correlation and tracking error, from 2007 when its archive starts).
 3. ~~Sleeve volatility target~~: closed on 2026-12-17, 10% a year for L, T and M; L0 keeps its natural volatility.
 4. ~~US split point~~: closed on 2026-12-17, 2009-12: research 1970-01 to 2009-12 (480 months), holdout 2010-01 to
    2026-06 (197 months, 2022 included).
 5. ~~Polish inflation source~~: closed on 2026-12-13, Eurostat prc_hicp_minr (the only source that is both current
    and monthly back to 2002).
-6. Remaining data checks: Stooq tickers for WIG and TBSP and their start dates; the terms of use of the AQR data;
-   bibliographic details of the two PAN publications.
+6. Remaining data checks: the terms of use of the AQR, GPW Benchmark and BondSpot data; bibliographic details of
+   the two PAN publications. (The WIG and TBSP sources were settled on 2026-12-17: GPW Benchmark and BondSpot, see
+   "Data".)
 7. ~~UCITS limits~~: closed on 2026-12-17 against ESMA/2014/937 paras 49-51 and the ESMA Q&A 7k (see "UCITS
    constraints").
 8. ~~Power premium~~: closed on 2026-12-17, 20 points a year for the sleeve against the baseline (Neville et al.,

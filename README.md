@@ -31,20 +31,22 @@ end are closed and it is committed as registered. Until then the code refuses to
 ```bash
 pip install -e ".[dev]"
 pytest -q
-sleeve data --wig path/to/wig.csv --tbsp path/to/tbsp.csv   # public sources download at run time
-sleeve check-signal                                       # reproduces the earlier trend result
-sleeve run --sample us_research                           # refuses while PLAN.md is a draft
+sleeve data                       # downloads every source into data/ and prints first and last dates
+sleeve check-signal               # reproduces the earlier trend result
+sleeve run --sample us_research   # refuses while PLAN.md is a draft
 ```
 
-WIG and TBSP are read from CSV files exported from Stooq (daily, `Date,Open,High,Low,Close,Volume` or the Polish
-headers). Since March 2026 Stooq hands out data only with a personal API key, so the files are not downloaded by the
-code and are never committed.
+WIG comes from GPW Benchmark, the index administrator (total return: prices, dividends and subscription rights;
+daily from 16 April 1991). TBSP.Index comes from the BondSpot archive (total return; month-end closes from December
+2006). The first TBSP download makes about 480 requests and takes about eight minutes; later runs read `data/`.
+Yahoo Finance and Stooq are not used: Yahoo refuses requests from the build environment (HTTP 429) and Stooq needs a
+personal API key and a browser check.
 
 ## Data
 
 Generic commodity, S&P 500 and 10-year T-note futures (ArturSepp/TrendFollowingSystems, pinned commit, SHA-256
 checked), FRED (US CPI and T-bill; Polish 10-year yield and 3-month rate), NBP (USD/PLN), Eurostat (Polish HICP),
-Stooq (WIG, TBSP; local files). Every download is recorded with its SHA-256 in `data/manifest.json`. Nothing is
+GPW Benchmark (WIG), BondSpot (TBSP.Index). Every download is recorded with its SHA-256 in `data/manifest.json`. Nothing is
 redistributed.
 
 Not investment advice.
