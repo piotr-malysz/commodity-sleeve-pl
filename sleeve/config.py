@@ -57,7 +57,8 @@ UCITS_EXCEPTION_CAP = 0.35
 
 @dataclass(frozen=True)
 class Config:
-    equity_weight: float = 0.60
+    equity_weight: float = 0.40
+    alt_equity_weights: tuple[float, ...] = (0.60,)
     sleeve_weights: tuple[float, ...] = (0.0, 0.05, 0.10, 0.15, 0.20)
     headline_weight: float = 0.10
     vol_target: float = 0.10

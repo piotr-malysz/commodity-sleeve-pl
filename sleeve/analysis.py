@@ -217,6 +217,31 @@ def spa_over_grid(s: Sample) -> dict[str, float]:
     return evaluate.spa(d, c.mean_block, c.n_boot, c.seed)
 
 
+def mix_sensitivity(s: Sample) -> pd.DataFrame:
+    """B and B + headline weight of each static sleeve at the headline mix and at the alternative mixes
+    (PLAN.md, "Portfolios"), with the H2 comparison (T against L) repeated at each mix."""
+    c = s.cfg
+    w = c.headline_weight
+    mode = "hedged" if s.inp.is_pln else "usd"
+    rows = []
+    for ew in (c.equity_weight, *c.alt_equity_weights):
+        alt = s if ew == c.equity_weight else Sample(s.inp, c.with_(equity_weight=ew))
+        rmask = alt.regime_mask()
+        cases = {"B": alt.baseline(), **{f"{k}_static|{w:.2f}|{mode}": alt.with_sleeve(f"{k}_static", w, mode)
+                                        for k in KINDS}}
+        t_name, l_name = f"T_static|{w:.2f}|{mode}", f"L_static|{w:.2f}|{mode}"
+        lw = evaluate.ledoit_wolf(alt.excess(cases[t_name]), alt.excess(cases[l_name]), c.lw_block, c.n_boot, c.seed)
+        for name, r in cases.items():
+            real = alt.real(r)
+            row = {"equity_weight": ew, "variant": name,
+                   **evaluate.summary(r, s.inp.cash, c.tail_fraction, c.cvar_alpha),
+                   "real_return_in_regimes": float(real[rmask.reindex(real.index, fill_value=False)].mean() * 12)}
+            if name == t_name:
+                row.update({"sharpe_diff_T_minus_L": lw["diff"], "p_T_minus_L": lw["p_value"]})
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def cost_sensitivity(s: Sample) -> pd.DataFrame:
     """Sharpe ratio of B and of B + headline weight of each static sleeve at 0x, 1x and 2x costs, with the
     implementation fee at 0, 50 and 100 bp a year (PLAN.md, "Costs")."""
@@ -253,7 +278,8 @@ def run_sample(inp: SampleInputs, cfg: Config) -> dict[str, object]:
     out: dict[str, object] = {"months": (str(s.months[0]), str(s.months[-1]), len(s.months)),
                               "regimes": s.regime_table(), "crises": s.crisis_table(), "grid": grid(s),
                               "hypotheses": hypotheses(s), "spa": spa_over_grid(s),
-                              "costs": cost_sensitivity(s), "ucits": ucits_checks(s)}
+                              "mix_sensitivity": mix_sensitivity(s), "costs": cost_sensitivity(s),
+                              "ucits": ucits_checks(s)}
     if inp.regime_premium is not None:
         from .power import h1_power
         b_real = s.real(s.baseline())

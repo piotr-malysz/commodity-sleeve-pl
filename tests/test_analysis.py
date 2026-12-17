@@ -47,6 +47,11 @@ def test_run_sample(sectors, pln):
     assert 0.0 <= hyp["H2"]["p_value"] <= 1.0
     assert 0.0 <= out["spa"]["p_consistent"] <= 1.0
     assert set(out["ucits"]["sleeve"]) == {"L0", "L_static", "T_static", "M_static"}
+    mix = out["mix_sensitivity"]
+    assert sorted(mix["equity_weight"].unique()) == [0.4, 0.6]
+    assert len(mix) == 2 * (1 + 3) and mix["sharpe_diff_T_minus_L"].notna().sum() == 2
+    b40 = mix[(mix.equity_weight == 0.4) & (mix.variant == "B")]["sharpe"].iloc[0]
+    assert b40 == pytest.approx(grid.iloc[0]["sharpe"])  # the headline mix is the grid's baseline
     costs = out["costs"]
     assert len(costs) == 3 * (1 + 3 * n_modes * 3)
     zero = costs[(costs.variant == "B")].set_index("cost_mult")["sharpe"]
@@ -59,3 +64,13 @@ def test_common_months_respect_the_window(sectors):
     s = analysis.Sample(inp, CFG)
     assert s.months[0] >= pd.Period(inp.window[0], freq="M")
     assert s.baseline().index.equals(s.months)
+
+
+def test_headline_baseline_is_40_60(sectors):
+    from sleeve import portfolio
+
+    inp = _inputs(synthetic_prices(n_days=3200), sectors, False)
+    s = analysis.Sample(inp, CFG)
+    expected = portfolio.baseline(inp.equity.reindex(s.months), inp.bond.reindex(s.months), 0.40,
+                                  CFG.equity_trade_bps / 1e4, CFG.bond_trade_bps / 1e4)
+    pd.testing.assert_series_equal(s.baseline(), expected)
