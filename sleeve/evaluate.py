@@ -245,3 +245,39 @@ def holm(pvalues: dict[str, float]) -> dict[str, float]:
         running = max(running, min(1.0, (m - i) * p))
         out[name] = running
     return out
+
+
+def optimal_block_length(x: pd.Series | np.ndarray) -> dict[str, float]:
+    """Politis and White (2004) automatic block length, with the correction of Patton, Politis and White (2009),
+    for the stationary and the circular block bootstrap. Follows the implementation in the arch package
+    (K. Sheppard, arch.bootstrap.optimal_block_length): flat-top lag window, the first run of kn insignificant
+    autocorrelations picks the bandwidth, and the result is capped at min(3 sqrt(n), n / 3)."""
+    x = np.asarray(pd.Series(x).dropna(), dtype=float)
+    n = len(x)
+    if n < 10:
+        raise ValueError("at least 10 observations are needed")
+    eps = x - x.mean()
+    b_max = math.ceil(min(3.0 * math.sqrt(n), n / 3.0))
+    kn = max(5, int(math.log10(n)))
+    m_max = int(math.ceil(math.sqrt(n))) + kn
+    cv = 2.0 * math.sqrt(math.log10(n) / n)
+    acv = np.zeros(m_max + 1)
+    abs_acorr = np.zeros(m_max + 1)
+    opt_m = None
+    for i in range(m_max + 1):
+        v1 = eps[i + 1:] @ eps[i + 1:]
+        v2 = eps[: -(i + 1)] @ eps[: -(i + 1)]
+        cross = eps[i:] @ eps[: n - i]
+        acv[i] = cross / n
+        abs_acorr[i] = abs(cross) / math.sqrt(v1 * v2)
+        if i >= kn and opt_m is None and np.all(abs_acorr[i - kn: i] < cv):
+            opt_m = i - kn
+    m = min(2 * max(opt_m, 1) if opt_m is not None else m_max, m_max)
+    g, lr = 0.0, acv[0]
+    for k in range(1, m + 1):
+        lam = 1.0 if k / m <= 0.5 else 2.0 * (1.0 - k / m)
+        g += 2.0 * lam * k * acv[k]
+        lr += 2.0 * lam * acv[k]
+    b_sb = (2.0 * g ** 2 / (2.0 * lr ** 2)) ** (1 / 3) * n ** (1 / 3)
+    b_cb = (2.0 * g ** 2 / (4.0 / 3.0 * lr ** 2)) ** (1 / 3) * n ** (1 / 3)
+    return {"n": n, "stationary": float(min(b_sb, b_max)), "circular": float(min(b_cb, b_max))}

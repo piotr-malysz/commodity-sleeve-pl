@@ -1,0 +1,8 @@
+{
+  "source": "AQR Capital Management, LLC (Commodities for the Long Run, monthly)",
+  "months": 480,
+  "first": "1970-01",
+  "last": "2009-12",
+  "corr_L0": 0.9330265880653728,
+  "corr_L_static": 0.9155632817707814
+}
