@@ -482,3 +482,9 @@ regime was computed.
   monthly inflation is computed on a regular monthly index, and year-on-year inflation is matched by calendar
   month. The research sample is unaffected (results equal up to rounding in the sixteenth digit). The Polish HICP
   has no gaps. The AQR file ends in 2025-05, so the holdout's AQR check covers 2010-01 to 2025-05.
+- 2026-12-19: the first attempt to score the US holdout (at c7d2f28) stopped with an error before any result file
+  was written, so nothing was computed to the end or seen and no scoring marker was set. The power check resamples
+  the holdout's 198 months, and with a single 16-month regime episode some resamples hold no regime month; the
+  H1 test then had no months to average and failed. Fixed: with no regime month the H1 test returns NaN (nothing
+  to test), and in the power check such a resample counts as no rejection, which can only lower the power
+  reported; the count of such resamples is reported. The research sample never produced such a resample.

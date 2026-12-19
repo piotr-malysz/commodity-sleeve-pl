@@ -152,10 +152,14 @@ def ledoit_wolf(a: pd.Series, b: pd.Series, block: int = 6, n_boot: int = 4999, 
 def mean_over_mask(d: pd.Series, mask: pd.Series, mean_block: float = 6.0, n_boot: int = 4999,
                    seed: int = 0) -> dict[str, float]:
     """Mean of d over the months where mask is True, with a stationary-bootstrap 95% interval (the mask moves
-    with the resampled months) and a one-sided p-value for H0: mean <= 0."""
+    with the resampled months) and a one-sided p-value for H0: mean <= 0. With no masked month (or no resample
+    that holds one) there is nothing to test: estimate, interval and p-value are NaN."""
     df = pd.concat([d.rename("d"), mask.rename("m")], axis=1).dropna()
     v, m = df["d"].to_numpy(float), df["m"].to_numpy(bool)
-    est = float(v[m].mean()) if m.any() else float("nan")
+    nan = float("nan")
+    if not m.any():
+        return {"mean": nan, "ci_low": nan, "ci_high": nan, "p_one_sided": nan, "months": 0}
+    est = float(v[m].mean())
     rng = np.random.default_rng(seed)
     boots = []
     for _ in range(n_boot):
@@ -164,6 +168,8 @@ def mean_over_mask(d: pd.Series, mask: pd.Series, mean_block: float = 6.0, n_boo
         if mb.any():
             boots.append(v[idx][mb].mean())
     boots = np.asarray(boots)
+    if not len(boots):
+        return {"mean": est, "ci_low": nan, "ci_high": nan, "p_one_sided": nan, "months": int(m.sum())}
     p = float((1 + ((boots - est) >= est).sum()) / (len(boots) + 1))
     return {"mean": est, "ci_low": float(np.quantile(boots, 0.025)), "ci_high": float(np.quantile(boots, 0.975)),
             "p_one_sided": p, "months": int(m.sum())}
