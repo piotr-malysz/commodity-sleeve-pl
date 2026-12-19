@@ -3,12 +3,29 @@
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
-**Answer (2026-12-19, all three samples scored once).** A 10% commodity sleeve earned its place mainly as trend
-following: B + 10% T had a smaller maximum drawdown and CVaR than B in the US 1970-2009, the US 2010-2026 and
-Poland 2002-2026. A long-only index paid off in inflation surges (significant only in the US research sample, the
-same sign after 2009 and in Poland), and its gain grew with the inflation surprise in every sample. For a Polish
-investor, leaving the USD exposure unhedged lowered tail losses. Plans: [PLAN.md](PLAN.md),
-[PLAN_v2.md](PLAN_v2.md); results: `results/`.
+**Answer.** Yes: 10-20% in trend following, or a mix of trend and a long-only index, made a 60/40 portfolio
+sturdier in every sample tested; a long-only index alone is insurance against inflation surprises, and a Polish
+investor lowers tail losses by leaving its dollar exposure unhedged.
+
+| w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
+|---|---|---|---|
+| Sharpe: B / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
+| Max drawdown: B / + trend | 30.0% / 26.3% | 19.6% / 16.4% | 46.5% / 41.1% |
+| H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.2 pp, p = 0.08 | +1.3 pp, p = 0.10 |
+| H3 trend: smaller drawdown and CVaR than B | yes | yes | yes |
+| H2 trend's Sharpe above long-only's | p = 0.06 | p = 0.29 | p = 0.86 |
+| V3 long-only's gain rises with the inflation surprise | p = 0.0002 (exploratory) | p = 0.003 | p = 0.0004 |
+| H4 unhedged dollar exposure: lower CVaR than hedged | | | yes |
+
+Every test, sample and decision rule was registered before it was computed ([PLAN.md](PLAN.md),
+[PLAN_v2.md](PLAN_v2.md)); the US holdout and the Polish sample were scored once. All results, the deviations
+log and "What this means for a portfolio manager" are in [DETAILS.md](DETAILS.md).
+
+![Sharpe ratio and maximum drawdown against the sleeve weight](figures/fig1_weights.png)
+
+![Real returns in each inflation regime](figures/fig2_regimes.png)
+
+![Hedged against unhedged in Poland](figures/fig3_hedge_poland.png)
 
 ## Status
 
@@ -35,7 +52,7 @@ investor, leaving the USD exposure unhedged lowered tail losses. Plans: [PLAN.md
 - [x] Plan v2 on the US research sample
 - [x] US holdout, scored once on 2026-12-19 (`results/us_holdout/`)
 - [x] Polish sample, scored once on 2026-12-19 (`results/pl/`)
-- [ ] Figures, DETAILS.md, "What this means for a portfolio manager"
+- [x] Figures, [DETAILS.md](DETAILS.md), "What this means for a portfolio manager"
 
 ## Quick start
 
@@ -45,6 +62,7 @@ pytest -q
 sleeve data                       # downloads every source into data/ and prints first and last dates
 sleeve check-signal               # reproduces the earlier trend result
 sleeve run --sample us_research   # runs only once PLAN.md is registered
+sleeve figures                    # the three figures, from the scored samples
 ```
 
 WIG comes from GPW Benchmark, the index administrator (total return: prices, dividends and subscription rights;

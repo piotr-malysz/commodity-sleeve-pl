@@ -133,6 +133,27 @@ def cmd_run(args) -> None:
     guard.mark_scored(args.sample)
 
 
+LABELS = {"us_research": "US 1970-2009", "us_holdout": "US 2010-2026", "pl": "Poland 2002-2026"}
+
+
+def cmd_figures(args) -> None:
+    """The three README figures, from the scored results (grid.csv) and, for the regime and currency figures, the
+    same inputs as the scored runs; no test is run."""
+    from . import figures
+    guard.require_registered()
+    missing = [k for k in LABELS if not (RESULTS / k / "grid.csv").exists()]
+    if missing:
+        raise SystemExit(f"score these samples first: {', '.join(missing)}")
+    cfg = DEFAULT
+    grids = {LABELS[k]: pd.read_csv(RESULTS / k / "grid.csv") for k in LABELS}
+    modes = {LABELS[k]: ("hedged" if k == "pl" else "usd") for k in LABELS}
+    samples = {LABELS["us_research"]: analysis.Sample(us_inputs(cfg, "us_research"), cfg),
+               LABELS["us_holdout"]: analysis.Sample(us_inputs(cfg, "us_holdout"), cfg),
+               LABELS["pl"]: analysis.Sample(pl_inputs(cfg, "pl"), cfg)}
+    for p in figures.write_all(grids, modes, samples, samples[LABELS["pl"]], Path("figures")):
+        print(p)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="sleeve", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -149,6 +170,8 @@ def main(argv: list[str] | None = None) -> None:
                         "(default: the config value from Neville et al.)")
     p.add_argument("--force", action="store_true", help="rescore a score-once sample (must be declared)")
     p.set_defaults(fn=cmd_run)
+    p = sub.add_parser("figures", help="draw the three README figures from the scored samples")
+    p.set_defaults(fn=cmd_figures)
     args = ap.parse_args(argv)
     try:
         args.fn(args)
