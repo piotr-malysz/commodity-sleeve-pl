@@ -62,12 +62,13 @@ def us_inputs(cfg, sample: str) -> analysis.SampleInputs:
     cash = data.rate_to_cash_return(data.load_fred("us_tbill"))
     eq = data.monthly_returns(data.month_end_values(prices[US_EQUITY].dropna()))
     bd = data.monthly_returns(data.month_end_values(prices[US_BOND].dropna()))
-    cpi = data.load_fred("us_cpi")
+    cpi, filled = data.fill_index_gaps(data.load_fred("us_cpi"))
     return analysis.SampleInputs(
         name=sample, equity=(eq + cash).dropna(), bond=(bd + cash).dropna(), cash=cash,
         inflation=data.inflation_monthly(cpi), inflation_yoy=regimes.yoy(cpi),
         sleeves=build_sleeves(lvl, sectors, cfg, groups := ucits.commodity_groups(lvl)), sectors=sectors,
-        window=SAMPLES[sample], ucits_groups=groups, aqr=data.load_aqr())
+        window=SAMPLES[sample], ucits_groups=groups, aqr=data.load_aqr(),
+        extra={"price_index_months_interpolated": filled})
 
 
 def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
@@ -76,7 +77,8 @@ def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
     bond = par_bond_monthly_return(data.load_fred("pl_10y"), cfg.bond_maturity)
     tb = data.monthly_returns(data.month_end_values(data.load_tbsp()))
     extra = {"bond_tracking_vs_tbsp": tracking(bond.loc[SAMPLES[sample][0]:SAMPLES[sample][1]], tb)}
-    hicp = data.load_hicp_pl()
+    hicp, filled = data.fill_index_gaps(data.load_hicp_pl())
+    extra["price_index_months_interpolated"] = filled
     fx = data.monthly_returns(data.month_end_values(data.load_usdpln()))
     return analysis.SampleInputs(
         name=sample, equity=equity, bond=bond, cash=data.rate_to_cash_return(data.load_fred("pl_3m")),
