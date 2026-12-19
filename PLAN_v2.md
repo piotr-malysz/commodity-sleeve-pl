@@ -1,10 +1,11 @@
 # Plan v2: turning points, index roll cost, and two tests carried over to the holdout
 
-**DRAFT of 2026-12-19.** Written after the first run of PLAN.md on the US research sample (1970-2009) and before
-the US holdout or the Polish sample was scored. Nothing in this plan has been computed: `sleeve run` skips it while
-this paragraph starts with the bold draft marker. Removing the marker in a commit registers it. It should be
-registered before the US holdout is scored, so that the holdout and the Polish sample test PLAN.md and this plan in
-one run. PLAN.md stays as registered; nothing here changes its hypotheses, tests or decision rules.
+**Registered on 2026-12-19.** Written after the first run of PLAN.md on the US research sample (1970-2009) and
+before the US holdout or the Polish sample was scored; drafted the same day, with its three open decisions closed
+before registration. Nothing in it had been computed. The commit that removed the bold draft marker from the start
+of this paragraph is the registration: from it on, the hypotheses, samples, tests and decision rules here are fixed,
+and `sleeve run` runs them. The holdout and the Polish sample test PLAN.md and this plan in one run. PLAN.md stays
+as registered; nothing here changes its hypotheses, tests or decision rules.
 
 ## Why a second plan
 

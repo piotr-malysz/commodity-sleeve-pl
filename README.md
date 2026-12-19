@@ -27,7 +27,9 @@ pre-registered.
 - [x] US research sample, first run 2026-12-17, checks 2026-12-19 (`results/us_research/`)
 - [x] Analyses added after the first run, not pre-registered (`exploratory/`): H1 by episode, other inflation
       measures, correlation by decade, Romano-Wolf StepM, rebalancing return
-- [ ] [PLAN_v2.md](PLAN_v2.md) (turning points, index roll cost) registered before the holdout is scored
+- [x] [PLAN_v2.md](PLAN_v2.md) (turning points, index roll cost) registered on 2026-12-19, before the holdout is
+      scored
+- [ ] Plan v2 on the US research sample
 - [ ] US holdout (scored once)
 - [ ] Polish sample (scored once)
 - [ ] Figures, DETAILS.md, "What this means for a portfolio manager"

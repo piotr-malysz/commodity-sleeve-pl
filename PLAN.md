@@ -470,5 +470,6 @@ regime was computed.
   do not systematically beat unmanaged ones in direct comparisons. The holdout decides; in July 1975 the EWMA
   scaling had raised T's exposure to about 1.6 times the static one just before the trends reversed.
 - 2026-12-19: PLAN_v2.md drafted (turning-point trend, the roll cost of an index product, and the inflation
-  surprise and StepM as confirmatory tests for the holdout and Poland), with its code in sleeve/v2.py. Nothing of
-  it is computed until it is registered; it should be registered before the holdout is scored.
+  surprise and StepM as confirmatory tests for the holdout and Poland), with its code in sleeve/v2.py. Its three
+  open decisions were closed and it was registered the same day, before the holdout was scored and before any of
+  it was computed.
