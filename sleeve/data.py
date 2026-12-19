@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from .config import COMMODITIES, EUROSTAT_HICP, FRED_SERIES, NBP_START, SEPP_SHA256, SEPP_URL
+from .config import AQR_URL, COMMODITIES, EUROSTAT_HICP, FRED_SERIES, NBP_START, SEPP_SHA256, SEPP_URL
 
 DATA_DIR = Path("data")
 MANIFEST = DATA_DIR / "manifest.json"
@@ -143,6 +143,24 @@ def parse_tbsp_day(payload: bytes) -> tuple[pd.Timestamp, float]:
     return pd.Timestamp(m.group(1)), float(m.group(2).replace(",", ""))
 
 
+def parse_aqr_xlsx(payload: bytes) -> pd.Series:
+    """Monthly excess return of AQR's equal-weight commodity futures portfolio ("Commodities for the Long Run:
+    Index Level Data, Monthly"), indexed by month. Finds the header row by its column title."""
+    raw = pd.read_excel(io.BytesIO(payload), sheet_name=0, header=None)
+    title = "Excess return of equal-weight commodities portfolio"
+    hits = [(i, j) for i in range(min(len(raw), 60)) for j in range(raw.shape[1]) if str(raw.iat[i, j]).strip() == title]
+    if not hits:
+        raise ValueError("AQR file: column not found")
+    i, j = hits[0]
+    body = raw.iloc[i + 1:, [0, j]].copy()
+    body.columns = ["date", "ew_excess"]
+    body["date"] = pd.to_datetime(body["date"].astype(str).str[:10], errors="coerce", format="%Y-%m-%d")
+    body["ew_excess"] = pd.to_numeric(body["ew_excess"], errors="coerce")
+    body = body.dropna()
+    s = pd.Series(body["ew_excess"].to_numpy(), index=pd.PeriodIndex(body["date"], freq="M"), name="aqr_ew_excess")
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
 # --------------------------------------------------------------------------------------------------- loaders
 
 def load_sepp(refresh: bool = False) -> pd.DataFrame:
@@ -253,6 +271,12 @@ def load_tbsp(refresh: bool = False, first: str = "2006-12", pause: float = 0.2)
     partial.unlink(missing_ok=True)
     record(path.name, base, path.read_bytes())
     return s
+
+
+def load_aqr(refresh: bool = False) -> pd.Series:
+    """AQR equal-weight commodity portfolio, monthly excess returns, for the cross-check of L only (PLAN.md,
+    "Data": downloaded at run time, never committed, credited to AQR Capital Management, LLC)."""
+    return parse_aqr_xlsx(cached("aqr_commodities_long_run.xlsx", AQR_URL, refresh))
 
 
 def commodity_prices(prices: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str]]:

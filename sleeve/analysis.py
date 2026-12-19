@@ -1,14 +1,15 @@
-"""One sample of PLAN.md: the grid of portfolios, the hypotheses H1-H6, the SPA test over the grid, regimes, crises
-and UCITS checks. Pure functions on prepared monthly inputs; loading and the guards live in cli.py."""
+"""One sample of PLAN.md: the grid of portfolios, the hypotheses H1-H6, the SPA test over the grid, regimes, crises,
+UCITS checks and the registered sensitivity runs. Pure functions on prepared monthly inputs; loading and the guards
+live in cli.py."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pandas as pd
 
 from . import currency, evaluate, portfolio, regimes, ucits
-from .config import Config
+from .config import SENSITIVITY_BLOCKS, US_LISTED_FROM, Config
 from .sleeves import Sleeve
 
 KINDS = ("L", "T", "M")
@@ -30,6 +31,7 @@ class SampleInputs:
     fx_return: pd.Series | None = None  # USD/PLN, Poland only
     regime_premium: float | None = None  # for the power check
     ucits_groups: pd.DataFrame | None = None
+    aqr: pd.Series | None = None        # AQR equal-weight excess returns, for the cross-check of L only
     extra: dict = field(default_factory=dict)
 
     @property
@@ -295,7 +297,9 @@ def run_sample(inp: SampleInputs, cfg: Config) -> dict[str, object]:
                               "regimes": s.regime_table(), "crises": s.crisis_table(), "grid": grid(s),
                               "hypotheses": hypotheses(s), "spa": spa_over_grid(s),
                               "mix_sensitivity": mix_sensitivity(s), "costs": cost_sensitivity(s),
-                              "ucits": ucits_checks(s)}
+                              "ucits": ucits_checks(s), "pw_blocks": pw_blocks(s)}
+    if inp.aqr is not None:
+        out["aqr_check"] = aqr_check(s)
     premium = cfg.regime_premium_annual if inp.regime_premium is None else inp.regime_premium
     if premium:
         from .power import h1_power
@@ -304,3 +308,85 @@ def run_sample(inp: SampleInputs, cfg: Config) -> dict[str, object]:
         out["power"] = [h1_power(b_real, l_real, s.regime_mask(), p, cfg.headline_weight, seed=cfg.seed)
                         for p in (premium, premium / 2.0)]
     return out
+
+
+# ------------------------------------------------------------------------------------------- registered checks
+
+def aqr_check(s: Sample) -> dict[str, object]:
+    """Correlation of L (unscaled L0 and the static L) with AQR's equal-weight commodity portfolio, both as monthly
+    excess returns before costs, over the sample's months (PLAN.md, "Checks"; only correlations are published)."""
+    if s.inp.aqr is None:
+        return {}
+    a = s.inp.aqr.reindex(s.months).dropna()
+    out: dict[str, object] = {"source": "AQR Capital Management, LLC (Commodities for the Long Run, monthly)",
+                              "months": len(a), "first": str(a.index[0]) if len(a) else None,
+                              "last": str(a.index[-1]) if len(a) else None}
+    for name in ("L0", "L_static"):
+        g = s.inp.sleeves[name].gross.reindex(a.index)
+        out[f"corr_{name}"] = float(g.corr(a))
+    return out
+
+
+def pw_blocks(s: Sample) -> pd.DataFrame:
+    """Politis-White block lengths of the series behind the main tests (an addition after the first run, not
+    pre-registered): they show whether the registered 3, 6 and 12 months bracket what the data suggest."""
+    c = s.cfg
+    w = c.headline_weight
+    mode = "hedged" if s.inp.is_pln else "usd"
+    b = s.baseline()
+    bl, bt = s.with_sleeve("L_static", w, mode), s.with_sleeve("T_static", w, mode)
+    series = {"H1: real(B+L) - real(B)": s.real(bl) - s.real(b),
+              "H2: excess(B+T) - excess(B+L)": s.excess(bt) - s.excess(bl),
+              "H3: (B+T) - B": bt - b,
+              "B excess return": s.excess(b),
+              "T sleeve": s.sleeve("T_static", mode)}
+    return pd.DataFrame([{"series": k, **evaluate.optimal_block_length(v)} for k, v in series.items()])
+
+
+def headline(s: Sample) -> pd.DataFrame:
+    """The grid rows of the baseline and of every sleeve at the headline weight."""
+    g = grid(s)
+    return g[(g["weight"] == 0.0) | (g["weight"] == s.cfg.headline_weight)].reset_index(drop=True)
+
+
+def sensitivities(inp: SampleInputs, cfg: Config, lagged: SampleInputs | None = None) -> dict[str, dict]:
+    """The registered sensitivity runs: the US sample from 1983 (listed futures only), blocks of 3 and 12 months,
+    and the sleeve's trades one session later."""
+    out: dict[str, dict] = {}
+    if pd.Period(inp.window[0], freq="M") < pd.Period(US_LISTED_FROM, freq="M"):
+        alt = Sample(replace(inp, window=(US_LISTED_FROM, inp.window[1])), cfg)
+        out["from_1983"] = {"months": (str(alt.months[0]), str(alt.months[-1]), len(alt.months)),
+                            "hypotheses": hypotheses(alt), "headline": headline(alt)}
+    for blk in SENSITIVITY_BLOCKS:
+        alt = Sample(inp, cfg.with_(mean_block=blk, lw_block=blk))
+        out[f"blocks_{blk}"] = {"hypotheses": hypotheses(alt), "spa": spa_over_grid(alt)}
+    if lagged is not None:
+        alt = Sample(lagged, cfg)
+        out["trade_lag_1"] = {"months": (str(alt.months[0]), str(alt.months[-1]), len(alt.months)),
+                              "hypotheses": hypotheses(alt), "headline": headline(alt)}
+    return out
+
+
+_MAIN = {"mean": "estimate", "diff": "estimate", "corr": "estimate"}
+
+
+def sensitivity_summary(base: dict[str, dict], base_spa: dict, sens: dict[str, dict]) -> pd.DataFrame:
+    """One row per hypothesis statistic: its estimate, interval and p-value in the main run and in each sensitivity
+    run, side by side."""
+    runs = {"main": {"hypotheses": base, "spa": base_spa}, **sens}
+    rows = []
+    for key in base:
+        row = {"statistic": key}
+        for run, res in runs.items():
+            h = res["hypotheses"].get(key, {})
+            est = next((h[f] for f in _MAIN if f in h), None)
+            p = h.get("p_one_sided", h.get("p_holm", h.get("p_value")))
+            row.update({f"{run}_estimate": est, f"{run}_ci_low": h.get("ci_low"), f"{run}_ci_high": h.get("ci_high"),
+                        f"{run}_p": p})
+        rows.append(row)
+    row = {"statistic": "SPA (p_consistent)"}
+    for run, res in runs.items():
+        if "spa" in res:
+            row[f"{run}_p"] = res["spa"]["p_consistent"]
+    rows.append(row)
+    return pd.DataFrame(rows)

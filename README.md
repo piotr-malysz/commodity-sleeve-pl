@@ -21,10 +21,10 @@ pre-registered.
 - [x] Baseline mix: 60/40 as the headline, 40/60 added as a sensitivity (`mix_sensitivity.csv`)
 - [x] Data sources and terms: WIG from GPW Benchmark, TBSP.Index from BondSpot, AQR credited; no source data
       committed
-- [ ] Sensitivities still to code: trades one session later, US sample from 1983, block lengths 3 and 12, the AQR
-      cross-check
+- [x] Registered checks, part of every run: the AQR cross-check, the US sample from 1983, blocks of 3 and 12 months,
+      trades one session later (`sensitivity/summary.csv`)
 - [x] Plan registered (2026-12-17)
-- [ ] US research sample
+- [x] US research sample, first run 2026-12-17, checks 2026-12-19 (`results/us_research/`)
 - [ ] US holdout (scored once)
 - [ ] Polish sample (scored once)
 - [ ] Figures, DETAILS.md, "What this means for a portfolio manager"

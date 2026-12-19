@@ -50,6 +50,13 @@ SAMPLES = {
 }
 SCORE_ONCE = ("us_holdout", "pl")
 
+# Registered checks (PLAN.md, "Checks", "Evaluation", "Information timing", "Data")
+AQR_URL = ("https://images.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/"
+           "Commodities-for-the-Long-Run-Index-Level-Data-Monthly.xlsx")
+US_LISTED_FROM = "1983-01"         # ES1/TY1 before 1982 are the file author's proxy history
+SENSITIVITY_BLOCKS = (3, 12)       # around the 6-month block of the main results
+TRADE_LAG_SESSIONS = 1             # the sleeve's trades one session later
+
 # UCITS index diversification, ESMA/2014/937 para 50: 20% per component, 35% for one in exceptional conditions
 UCITS_SINGLE_CAP = 0.20
 UCITS_EXCEPTION_CAP = 0.35
