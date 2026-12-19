@@ -1,0 +1,23 @@
+{
+  "L0_monthly": {
+    "mean_excess_annual": 0.05255884856449364,
+    "geometric_excess_annual": 0.04513116936717165,
+    "h1_diff_monthly": 0.0022773643301041632,
+    "h1_ci_low": -0.0009603517047510612,
+    "h1_ci_high": 0.005503835692434974,
+    "h1_p_one_sided": 0.062448644207066556
+  },
+  "L0_annual": {
+    "mean_excess_annual": 0.049563361494695965,
+    "geometric_excess_annual": 0.04164341133505722,
+    "h1_diff_monthly": 0.0023890983226855303,
+    "h1_ci_low": -0.001090533373244995,
+    "h1_ci_high": 0.005851064044714179,
+    "h1_p_one_sided": 0.062448644207066556
+  },
+  "diversification_return": {
+    "years": 16,
+    "mean_annual": 0.035006313514731865,
+    "median_annual": 0.031046137372100838
+  }
+}

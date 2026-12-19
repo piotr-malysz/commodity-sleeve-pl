@@ -3,9 +3,29 @@
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
-**Answer.** Not known yet. The research plan in [PLAN.md](PLAN.md) was registered on 2026-12-17, before any
-portfolio result was computed; the results will be reported against it, and anything added later is marked as not
-pre-registered.
+**Answer.** Yes: 10-20% in trend following, or a mix of trend and a long-only index, made a 60/40 portfolio
+sturdier in every sample tested; a long-only index alone is insurance against inflation surprises, and a Polish
+investor lowers tail losses by leaving its dollar exposure unhedged.
+
+| w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
+|---|---|---|---|
+| Sharpe: B / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
+| Max drawdown: B / + trend | 30.0% / 26.3% | 19.6% / 16.4% | 46.5% / 41.1% |
+| H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.2 pp, p = 0.08 | +1.3 pp, p = 0.10 |
+| H3 trend: smaller drawdown and CVaR than B | yes | yes | yes |
+| H2 trend's Sharpe above long-only's | p = 0.06 | p = 0.29 | p = 0.86 |
+| V3 long-only's gain rises with the inflation surprise | p = 0.0002 (exploratory) | p = 0.003 | p = 0.0004 |
+| H4 unhedged dollar exposure: lower CVaR than hedged | | | yes |
+
+Every test, sample and decision rule was registered before it was computed ([PLAN.md](PLAN.md),
+[PLAN_v2.md](PLAN_v2.md)); the US holdout and the Polish sample were scored once. All results, the deviations
+log and "What this means for a portfolio manager" are in [DETAILS.md](DETAILS.md).
+
+![Sharpe ratio and maximum drawdown against the sleeve weight](figures/fig1_weights.png)
+
+![Real returns in each inflation regime](figures/fig2_regimes.png)
+
+![Hedged against unhedged in Poland](figures/fig3_hedge_poland.png)
 
 ## Status
 
@@ -25,9 +45,14 @@ pre-registered.
       trades one session later (`sensitivity/summary.csv`)
 - [x] Plan registered (2026-12-17)
 - [x] US research sample, first run 2026-12-17, checks 2026-12-19 (`results/us_research/`)
-- [ ] US holdout (scored once)
-- [ ] Polish sample (scored once)
-- [ ] Figures, DETAILS.md, "What this means for a portfolio manager"
+- [x] Analyses added after the first run, not pre-registered (`exploratory/`): H1 by episode, other inflation
+      measures, correlation by decade, Romano-Wolf StepM, rebalancing return
+- [x] [PLAN_v2.md](PLAN_v2.md) (turning points, index roll cost) registered on 2026-12-19, before the holdout is
+      scored
+- [x] Plan v2 on the US research sample
+- [x] US holdout, scored once on 2026-12-19 (`results/us_holdout/`)
+- [x] Polish sample, scored once on 2026-12-19 (`results/pl/`)
+- [x] Figures, [DETAILS.md](DETAILS.md), "What this means for a portfolio manager"
 
 ## Quick start
 
@@ -37,6 +62,7 @@ pytest -q
 sleeve data                       # downloads every source into data/ and prints first and last dates
 sleeve check-signal               # reproduces the earlier trend result
 sleeve run --sample us_research   # runs only once PLAN.md is registered
+sleeve figures                    # the three figures, from the scored samples
 ```
 
 WIG comes from GPW Benchmark, the index administrator (total return: prices, dividends and subscription rights;

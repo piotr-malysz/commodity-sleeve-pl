@@ -11,12 +11,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, data, guard, regimes, report, ucits
+from . import analysis, data, explore, guard, regimes, report, ucits, v2
 from .bonds import par_bond_monthly_return, tracking
 from .config import DEFAULT, SAMPLES, TRADE_LAG_SESSIONS, US_BOND, US_EQUITY
 from .sleeves import build_sleeves, reference_tsmom_daily, relag
 
 RESULTS = Path("results")
+PLAN_V2 = Path("PLAN_v2.md")
 
 
 @functools.lru_cache(maxsize=1)
@@ -61,12 +62,13 @@ def us_inputs(cfg, sample: str) -> analysis.SampleInputs:
     cash = data.rate_to_cash_return(data.load_fred("us_tbill"))
     eq = data.monthly_returns(data.month_end_values(prices[US_EQUITY].dropna()))
     bd = data.monthly_returns(data.month_end_values(prices[US_BOND].dropna()))
-    cpi = data.load_fred("us_cpi")
+    cpi, filled = data.fill_index_gaps(data.load_fred("us_cpi"))
     return analysis.SampleInputs(
         name=sample, equity=(eq + cash).dropna(), bond=(bd + cash).dropna(), cash=cash,
         inflation=data.inflation_monthly(cpi), inflation_yoy=regimes.yoy(cpi),
         sleeves=build_sleeves(lvl, sectors, cfg, groups := ucits.commodity_groups(lvl)), sectors=sectors,
-        window=SAMPLES[sample], ucits_groups=groups, aqr=data.load_aqr())
+        window=SAMPLES[sample], ucits_groups=groups, aqr=data.load_aqr(),
+        extra={"price_index_months_interpolated": filled})
 
 
 def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
@@ -75,7 +77,8 @@ def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
     bond = par_bond_monthly_return(data.load_fred("pl_10y"), cfg.bond_maturity)
     tb = data.monthly_returns(data.month_end_values(data.load_tbsp()))
     extra = {"bond_tracking_vs_tbsp": tracking(bond.loc[SAMPLES[sample][0]:SAMPLES[sample][1]], tb)}
-    hicp = data.load_hicp_pl()
+    hicp, filled = data.fill_index_gaps(data.load_hicp_pl())
+    extra["price_index_months_interpolated"] = filled
     fx = data.monthly_returns(data.month_end_values(data.load_usdpln()))
     return analysis.SampleInputs(
         name=sample, equity=equity, bond=bond, cash=data.rate_to_cash_return(data.load_fred("pl_3m")),
@@ -120,7 +123,35 @@ def cmd_run(args) -> None:
     summary = analysis.sensitivity_summary(out["hypotheses"], out["spa"], sens)
     for p in report.write_sample({"summary": summary}, folder / "sensitivity"):
         print(p)
+    for p in report.write_sample(explore.run(inp, cfg, lvl), folder / "exploratory"):
+        print(p)
+    if guard.is_registered(PLAN_V2):
+        for p in report.write_sample(v2.run(inp, cfg, lvl), folder / "v2"):
+            print(p)
+    else:
+        print(f"{PLAN_V2} is a draft or missing: the v2 analyses were not run")
     guard.mark_scored(args.sample)
+
+
+LABELS = {"us_research": "US 1970-2009", "us_holdout": "US 2010-2026", "pl": "Poland 2002-2026"}
+
+
+def cmd_figures(args) -> None:
+    """The three README figures, from the scored results (grid.csv) and, for the regime and currency figures, the
+    same inputs as the scored runs; no test is run."""
+    from . import figures
+    guard.require_registered()
+    missing = [k for k in LABELS if not (RESULTS / k / "grid.csv").exists()]
+    if missing:
+        raise SystemExit(f"score these samples first: {', '.join(missing)}")
+    cfg = DEFAULT
+    grids = {LABELS[k]: pd.read_csv(RESULTS / k / "grid.csv") for k in LABELS}
+    modes = {LABELS[k]: ("hedged" if k == "pl" else "usd") for k in LABELS}
+    samples = {LABELS["us_research"]: analysis.Sample(us_inputs(cfg, "us_research"), cfg),
+               LABELS["us_holdout"]: analysis.Sample(us_inputs(cfg, "us_holdout"), cfg),
+               LABELS["pl"]: analysis.Sample(pl_inputs(cfg, "pl"), cfg)}
+    for p in figures.write_all(grids, modes, samples, samples[LABELS["pl"]], Path("figures")):
+        print(p)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -139,6 +170,8 @@ def main(argv: list[str] | None = None) -> None:
                         "(default: the config value from Neville et al.)")
     p.add_argument("--force", action="store_true", help="rescore a score-once sample (must be declared)")
     p.set_defaults(fn=cmd_run)
+    p = sub.add_parser("figures", help="draw the three README figures from the scored samples")
+    p.set_defaults(fn=cmd_figures)
     args = ap.parse_args(argv)
     try:
         args.fn(args)

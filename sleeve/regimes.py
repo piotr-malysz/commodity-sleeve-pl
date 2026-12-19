@@ -7,8 +7,9 @@ import pandas as pd
 
 
 def yoy(cpi: pd.Series) -> pd.Series:
-    """Year-on-year inflation from a monthly index."""
-    return (cpi / cpi.shift(12) - 1.0).dropna()
+    """Year-on-year inflation from a monthly index, matched by calendar month (a missing month cannot shift it)."""
+    s = cpi.reindex(pd.period_range(cpi.index.min(), cpi.index.max(), freq="M"))
+    return (s / s.shift(12) - 1.0).dropna()
 
 
 def _runs(flags: pd.Series) -> list[tuple[int, int]]:

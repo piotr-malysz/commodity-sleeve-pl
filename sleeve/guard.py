@@ -31,11 +31,16 @@ def first_paragraph(plan: Path) -> str:
     return " ".join(para)
 
 
+def is_registered(plan: Path = Path("PLAN.md")) -> bool:
+    """True when the plan exists and its first paragraph no longer starts with the bold draft marker."""
+    return plan.exists() and not first_paragraph(plan).lstrip().startswith("**DRAFT")
+
+
 def require_registered(plan: Path = Path("PLAN.md")) -> None:
     if not plan.exists():
         raise PlanNotRegistered(f"{plan} not found")
-    if first_paragraph(plan).lstrip().startswith("**DRAFT"):
-        raise PlanNotRegistered("PLAN.md is still a draft: close the open decisions and register it first")
+    if not is_registered(plan):
+        raise PlanNotRegistered(f"{plan.name} is still a draft: close the open decisions and register it first")
 
 
 def _commit() -> str:
