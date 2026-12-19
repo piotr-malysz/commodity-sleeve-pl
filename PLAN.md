@@ -473,3 +473,12 @@ regime was computed.
   surprise and StepM as confirmatory tests for the holdout and Poland), with its code in sleeve/v2.py. Its three
   open decisions were closed and it was registered the same day, before the holdout was scored and before any of
   it was computed.
+- 2026-12-19, found by a data check before the holdout was scored (coverage only, no returns): FRED has no US CPI
+  for October 2025, because BLS collected no October data during the 2025 federal shutdown and published no
+  all-items index for that month. The code dropped the empty row, so November 2025's "monthly" inflation was the
+  change since September, and year-on-year inflation from November 2025 compared thirteen months. Fixed: a missing
+  interior month of a price index is filled by geometric interpolation between its neighbours (the change across
+  the gap is kept; data.fill_index_gaps; the months filled are written to price_index_months_interpolated.json),
+  monthly inflation is computed on a regular monthly index, and year-on-year inflation is matched by calendar
+  month. The research sample is unaffected (results equal up to rounding in the sixteenth digit). The Polish HICP
+  has no gaps. The AQR file ends in 2025-05, so the holdout's AQR check covers 2010-01 to 2025-05.

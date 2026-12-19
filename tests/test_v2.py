@@ -41,9 +41,10 @@ def test_disagreement_months_need_more_than_half_of_the_markets():
     assert v2.disagreement_months(lvl3, SMALL, fast=5).iloc[-1]
 
 
-def test_run_on_synthetic_inputs(sectors):
+@pytest.mark.parametrize("pln", [False, True])
+def test_run_on_synthetic_inputs(sectors, pln):
     prices = synthetic_prices(n_days=3200)
-    inp = _inputs(prices, sectors, pln=False)
+    inp = _inputs(prices, sectors, pln=pln)
     out = v2.run(inp, CFG, prices)
     assert {"V1a_cvar_blend_minus_T", "V1b_sharpe_blend_minus_T", "V1_disagreement_months", "V2_roll_drag"} <= set(out)
     drag = out["V2_roll_drag"]

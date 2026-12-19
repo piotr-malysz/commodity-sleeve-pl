@@ -63,9 +63,10 @@ def test_diversification_return_of_two_opposite_markets():
     assert len(dr) == 1 and dr["dr_annual"].iloc[0] == pytest.approx(0.5 * np.var(r1, ddof=1) * 12)
 
 
-def test_run_returns_every_part(sectors):
+@pytest.mark.parametrize("pln", [False, True])
+def test_run_returns_every_part(sectors, pln):
     prices = synthetic_prices(n_days=3200)
-    inp = _inputs(prices, sectors, pln=False)
+    inp = _inputs(prices, sectors, pln=pln)
     out = explore.run(inp, CFG, prices)
     assert set(out) == {"h1_by_episode", "inflation_measures", "correlation_by_decade", "stepm", "rebalancing"}
     assert out["inflation_measures"]["measure"].iloc[-1] == "inflation surprise (slope)"

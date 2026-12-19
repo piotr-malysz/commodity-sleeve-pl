@@ -78,9 +78,10 @@ def test_lagged_gross_holds_old_weights_for_the_first_session():
         lagged_gross(w, lvl, sessions=2)
 
 
-def test_sensitivities_and_summary(sectors, monkeypatch):
+@pytest.mark.parametrize("pln", [False, True])
+def test_sensitivities_and_summary(sectors, monkeypatch, pln):
     prices = synthetic_prices(n_days=3200)
-    inp = _inputs(prices, sectors, pln=False)
+    inp = _inputs(prices, sectors, pln=pln)
     months = prices.index.to_period("M").unique()
     inp.aqr = pd.Series(np.random.default_rng(5).normal(0, 0.04, len(months)), index=months)
     monkeypatch.setattr(analysis, "US_LISTED_FROM", str(months[60]))  # inside the synthetic window

@@ -322,5 +322,23 @@ def rate_to_cash_return(rate_pct: pd.Series) -> pd.Series:
     return r.shift(1, freq="M") if isinstance(r.index, pd.PeriodIndex) else r.shift(1)
 
 
+def regular_months(s: pd.Series) -> pd.Series:
+    """The series on every month from its first to its last, missing months as NaN."""
+    return s.reindex(pd.period_range(s.index.min(), s.index.max(), freq="M"))
+
+
+def fill_index_gaps(index: pd.Series) -> tuple[pd.Series, list[str]]:
+    """A price index with interior missing months filled by geometric interpolation between their neighbours, and
+    the months filled. The change across the gap is kept exactly; only its split between the months is assumed.
+    (FRED has no US CPI for October 2025: BLS collected no October data during the 2025 shutdown.)"""
+    s = regular_months(index.dropna())
+    missing = [str(p) for p in s.index[s.isna()]]
+    if missing:
+        s = np.exp(np.log(s).interpolate(method="linear", limit_area="inside"))
+    return s, missing
+
+
 def inflation_monthly(cpi: pd.Series) -> pd.Series:
-    return cpi.pct_change(fill_method=None)
+    """Monthly change of a price index on a regular monthly index: a missing month gives NaN for itself and the
+    month after, never a two-month change labelled as one."""
+    return regular_months(cpi).pct_change(fill_method=None)
