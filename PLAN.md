@@ -409,3 +409,12 @@ regime was computed.
 - Registered checks not yet run at the first run: L against the AQR index (the plan asks for it before any test;
   it was not coded in time), results from 1983, block lengths 3 and 12, and trades one session later. They will be
   added before the holdout is scored.
+- 2026-12-19: those four checks were coded and run on the US research sample (results/us_research/aqr_check.json
+  and sensitivity/, with summary.csv beside the main run). `sleeve run` now makes them part of every sample's run,
+  so the holdout and the Polish sample get them at their single scoring. The main results were identical bit for
+  bit. The AQR check came after the main tests, not before as registered; its correlation with L0 is 0.93 and
+  with the static L 0.92 over the 480 months, so no gap needed explaining. The AQR file is read with openpyxl, now a
+  dependency.
+- 2026-12-19, not pre-registered: Politis and White (2004) block lengths, with the correction of Patton, Politis
+  and White (2009), for the series behind the main tests (results/us_research/pw_blocks.csv). They only show
+  whether the registered 3, 6 and 12 months bracket what the data suggest; no test uses them.

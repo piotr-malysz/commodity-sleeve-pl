@@ -142,6 +142,42 @@ def build_sleeves(lvl: pd.DataFrame, sectors: dict[str, str], cfg: Config,
     return out
 
 
+def first_session_split(lvl: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Per market and month: the return from the last close of the previous month to the close of the month's
+    first session, and from that close to the month's last close (each market on its own trading days)."""
+    first, rest = {}, {}
+    for c in lvl.columns:
+        s = lvl[c].dropna()
+        g = s.groupby(s.index.to_period("M"))
+        f, last = g.first(), g.last()
+        first[c] = f / last.shift(1) - 1.0
+        rest[c] = last / f - 1.0
+    return pd.DataFrame(first), pd.DataFrame(rest)
+
+
+def lagged_gross(weights: pd.DataFrame, lvl: pd.DataFrame, sessions: int = 1) -> pd.Series:
+    """Gross monthly return of a sleeve whose trades go through one session after the decision: in the first
+    session of month m the sleeve still holds month m - 1's weights, and month m's weights from its close on.
+    Positions are fixed notionals within the month, as in `assemble`."""
+    if sessions != 1:
+        raise NotImplementedError("only a one-session lag is registered")
+    r_first, r_rest = first_session_split(lvl[weights.columns])
+    full = pd.period_range(weights.index.min() - 1, weights.index.max(), freq="M")
+    w = weights.reindex(full).fillna(0.0)
+    prev = w.shift(1).fillna(0.0)
+    rf = r_first.reindex(index=full, columns=w.columns).fillna(0.0)
+    rr = r_rest.reindex(index=full, columns=w.columns).fillna(0.0)
+    out = (prev * rf).sum(axis=1) + (w * rr).sum(axis=1)
+    return out.reindex(weights.index)
+
+
+def relag(sleeves: dict[str, Sleeve], lvl: pd.DataFrame, sessions: int = 1) -> dict[str, Sleeve]:
+    """The same sleeves (same decisions, weights and costs) with their trades executed `sessions` later."""
+    return {k: Sleeve(name=s.name, weights=s.weights, gross=lagged_gross(s.weights, lvl, sessions).rename(s.name),
+                      trade_cost=s.trade_cost, roll_cost=s.roll_cost, unit_cost=s.unit_cost)
+            for k, s in sleeves.items()}
+
+
 # --------------------------------------------------------------------------------------------------- reference check
 
 def reference_tsmom_daily(lvl: pd.DataFrame, sectors: dict[str, str], lookback: int = 252, span: int = 100,
