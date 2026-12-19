@@ -91,3 +91,24 @@ def test_yoy():
     cpi = pd.Series(np.arange(100, 130, dtype=float), index=pd.period_range("2000-01", periods=30, freq="M"))
     y = regimes.yoy(cpi)
     assert y.index[0] == pd.Period("2001-01", freq="M") and y.iloc[0] == pytest.approx(112 / 100 - 1)
+
+
+def test_a_missing_price_month_is_filled_and_cannot_shift_inflation():
+    from sleeve import data
+    from sleeve.regimes import yoy
+    months = pd.period_range("2024-01", "2026-03", freq="M")
+    cpi = pd.Series(100.0 * 1.01 ** np.arange(len(months)), index=months)
+    gap = cpi.drop(pd.Period("2025-10"))  # as on FRED for the US CPI
+    # without filling: NaN for the gap and the month after, never a two-month change
+    m = data.inflation_monthly(gap)
+    assert np.isnan(m.loc[pd.Period("2025-10")]) and np.isnan(m.loc[pd.Period("2025-11")])
+    assert m.loc[pd.Period("2025-12")] == pytest.approx(0.01)
+    # year on year matched by calendar month, gap or not
+    y = yoy(gap)
+    assert y.loc[pd.Period("2026-03")] == pytest.approx(1.01 ** 12 - 1)
+    assert pd.Period("2025-10") not in y.index
+    # geometric fill: exact here, and the change across the gap is kept
+    filled, which = data.fill_index_gaps(gap)
+    assert which == ["2025-10"] and filled.loc[pd.Period("2025-10")] == pytest.approx(cpi.loc[pd.Period("2025-10")])
+    assert np.allclose(data.inflation_monthly(filled).dropna(), 0.01)
+    assert data.fill_index_gaps(cpi)[1] == []

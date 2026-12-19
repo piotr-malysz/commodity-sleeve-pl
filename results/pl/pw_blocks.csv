@@ -1,0 +1,6 @@
+series,n,stationary,circular
+H1: real(B+L) - real(B),293,1.63505,1.87166
+H2: excess(B+T) - excess(B+L),293,0.866389,0.991768
+H3: (B+T) - B,293,1.67328,1.91542
+B excess return,293,1.84067,2.10704
+T sleeve,293,0.835396,0.95629

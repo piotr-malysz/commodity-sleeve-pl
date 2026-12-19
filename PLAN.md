@@ -368,8 +368,14 @@ regime was computed.
   Practice, Wiley.
 - Bhardwaj, G., Gorton, G. and Rouwenhorst, K. G. (2015), Facts and fantasies about commodity futures ten years
   later, NBER Working Paper 21243.
+- Cederburg, S., O'Doherty, M. S., Wang, F. and Yan, X. S. (2020), On the performance of volatility-managed
+  portfolios, Journal of Financial Economics 138(1), 95-117.
+- Dimson, E., Marsh, P. and Staunton, M. (2023), Credit Suisse Global Investment Returns Yearbook 2023, chapter 8
+  (commodities and inflation).
 - Dittmann, I. (2023), Commodity market funds - the only ones suitable for a Polish investor in the conditions of
   rising inflation and increased interest rates?, Annales UMCS sectio H 57(2), 27-50.
+- Erb, C. B. and Harvey, C. R. (2006), The strategic and tactical value of commodity futures, Financial Analysts
+  Journal 62(2), 69-97.
 - Gorton, G. and Rouwenhorst, K. G. (2006), Facts and fantasies about commodity futures, Financial Analysts Journal
   62(2), 47-68.
 - Hansen, P. R. (2005), A test for superior predictive ability, Journal of Business and Economic Statistics 23(4),
@@ -380,6 +386,8 @@ regime was computed.
   Economics 135(3), 774-794.
 - Hurst, B., Ooi, Y. H. and Pedersen, L. H. (2017), A century of evidence on trend-following investing, Journal of
   Portfolio Management 44(1), 15-29.
+- Janardanan, R., Qiao, X. and Rouwenhorst, K. G. (2026), An index of commodity futures returns since 1871,
+  SSRN working paper 6276738.
 - Kim, A. Y., Tse, Y. and Wald, J. K. (2016), Time series momentum and volatility scaling, Journal of Financial
   Markets 30, 103-124.
 - Kurach, R. (2012), Seeking the diversification benefits with foreign equities and commodities: the case of Polish
@@ -388,16 +396,28 @@ regime was computed.
   Finance 15(5), 850-859.
 - Levine, A., Ooi, Y. H., Richardson, M. and Sasseville, C. (2018), Commodities for the long run, Financial Analysts
   Journal 74(2), 55-68.
+- Liu, C., Zhang, X. and Zhou, Z. (2023), Are commodity futures a hedge against inflation? A Markov-switching
+  approach, International Review of Financial Analysis 86, 102492.
 - Moskowitz, T., Ooi, Y. H. and Pedersen, L. H. (2012), Time series momentum, Journal of Financial Economics
   104(2), 228-250.
 - Neville, H., Draaisma, T., Funnell, B., Harvey, C. R. and Van Hemert, O. (2021), The best strategies for
   inflationary times, Journal of Portfolio Management 47(8), 8-37.
+- Patton, A., Politis, D. N. and White, H. (2009), Correction to "Automatic block-length selection for the
+  dependent bootstrap", Econometric Reviews 28(4), 372-375.
 - Politis, D. N. and Romano, J. P. (1994), The stationary bootstrap, Journal of the American Statistical Association
   89(428), 1303-1313.
+- Politis, D. N. and White, H. (2004), Automatic block-length selection for the dependent bootstrap, Econometric
+  Reviews 23(1), 53-70.
 - Potrykus, M. (2016), Inwestycje w surowce w połączeniu z polskim rynkiem kapitałowym. Analiza ryzyka
   i efektywności, Finanse: Czasopismo Komitetu Nauk o Finansach PAN 1(9), 257-275.
 - Pruchnicka-Grabias, I. (2022), Miedź w dywersyfikacji portfela inwestycyjnego, chapter 7 in K. Waliszewski (ed.),
   Finanse osobiste, series Finanse 2(14), Polska Akademia Nauk, Warsaw, 107-119. ISBN 978-83-66847-27-9; CC BY 4.0.
+- Qiao, X. and Rouwenhorst, K. G. (2026), Commodity risk premiums everywhere, working paper (December 2026 version,
+  AEA 2027 preliminary programme).
+- Romano, J. P. and Wolf, M. (2005), Stepwise multiple testing as formalized data snooping, Econometrica 73(4),
+  1237-1282.
+- Romano, J. P. and Wolf, M. (2016), Efficient computation of adjusted p-values for resampling-based stepdown
+  multiple testing, Statistics and Probability Letters 113, 38-40.
 
 ## Added after the first run (not pre-registered)
 
@@ -418,3 +438,53 @@ regime was computed.
 - 2026-12-19, not pre-registered: Politis and White (2004) block lengths, with the correction of Patton, Politis
   and White (2009), for the series behind the main tests (results/us_research/pw_blocks.csv). They only show
   whether the registered 3, 6 and 12 months bracket what the data suggest; no test uses them.
+- 2026-12-19, not pre-registered: analyses chosen after the first run and the literature review, in
+  sleeve/explore.py, written by every run to results/<sample>/exploratory/. They help to read the registered
+  results and change none of them. On the US research sample:
+  - H1 by episode and without each episode (h1_by_episode.csv). The difference is 0.62% a month in 1972-74
+    (p = 0.007), 0.11% in 1977-80 (p = 0.034), 0.03% in 1987-90 (p = 0.29) and 0.31% in 2007-08 (p = 0.026). H1
+    stays significant without any one episode (one-sided p from 0.006 to 0.021), so it does not rest on a single
+    episode; it is weak in mild episodes, which is why it fails from 1983.
+  - Other definitions of an inflationary environment, after Dimson, Marsh and Staunton (2023)
+    (inflation_measures.csv): any month with inflation of 5% or more, p = 0.17; inflation above its level a year
+    earlier, p = 0.074; slope on the inflation surprise, positive with p = 0.0002. The sleeve pays off while
+    inflation rises or surprises, which the registered regimes (trough to peak) capture, and not in high but
+    falling inflation. Markov-switching regimes (Liu, Zhang and Zhou 2023) were not tried.
+  - Correlation by decade (correlation_by_decade.csv): L with equities -0.18 in the 1970s, 0.14, 0.09 and 0.25 in
+    the three decades after; T negative in every decade (-0.10 to -0.21). Qiao and Rouwenhorst (2026) put the
+    long-run commodity-equity correlation at 0.29 and tie the low correlations of earlier studies to 1960-2004,
+    which the research sample mostly covers. The holdout is the fairer test of L's diversification. Survivorship:
+    the 27 markets of the Sepp file are contracts that survived; Qiao and Rouwenhorst's 230 contracts include
+    183 defunct ones. Not correctable with these data; Janardanan, Qiao and Rouwenhorst (2026) publish a
+    survivorship-free index that could replace or join the AQR cross-check.
+  - Romano and Wolf's StepM over the SPA family (stepm.csv): 18 of 24 variants beat B at B's volatility with the
+    family-wise error at 5%: every T and M variant, L_ewma at 5% and 10%; no L_static variant (stepdown p 0.059 to
+    0.073). The SPA rejection comes from trend and mix, not from the long-only sleeve.
+  - Rebalancing (rebalancing.json): the variance estimate of L0's diversification return is 3.6% a year (median
+    3.1%) against a geometric excess return of 5.7% (Erb and Harvey 2006; Willenbrock 2011). Rebalancing once a
+    year instead of monthly raised L0's mean excess return from 6.8% to 8.3% a year, in every decade (most in the
+    1970s), because within a year commodity winners keep winning; sugar drifted to 32% of the sleeve in December
+    1974, which a UCITS fund could not hold. H1 is the same with either (0.24% and 0.26% a month).
+- 2026-12-19, reading H5: EWMA scaling raised the Sharpe ratio of B + 10% T in the research sample and from 1983
+  (Holm p = 0.0004 in both), but Cederburg, O'Doherty, Wang and Yan (2020) find that volatility-managed portfolios
+  do not systematically beat unmanaged ones in direct comparisons. The holdout decides; in July 1975 the EWMA
+  scaling had raised T's exposure to about 1.6 times the static one just before the trends reversed.
+- 2026-12-19: PLAN_v2.md drafted (turning-point trend, the roll cost of an index product, and the inflation
+  surprise and StepM as confirmatory tests for the holdout and Poland), with its code in sleeve/v2.py. Its three
+  open decisions were closed and it was registered the same day, before the holdout was scored and before any of
+  it was computed.
+- 2026-12-19, found by a data check before the holdout was scored (coverage only, no returns): FRED has no US CPI
+  for October 2025, because BLS collected no October data during the 2025 federal shutdown and published no
+  all-items index for that month. The code dropped the empty row, so November 2025's "monthly" inflation was the
+  change since September, and year-on-year inflation from November 2025 compared thirteen months. Fixed: a missing
+  interior month of a price index is filled by geometric interpolation between its neighbours (the change across
+  the gap is kept; data.fill_index_gaps; the months filled are written to price_index_months_interpolated.json),
+  monthly inflation is computed on a regular monthly index, and year-on-year inflation is matched by calendar
+  month. The research sample is unaffected (results equal up to rounding in the sixteenth digit). The Polish HICP
+  has no gaps. The AQR file ends in 2025-05, so the holdout's AQR check covers 2010-01 to 2025-05.
+- 2026-12-19: the first attempt to score the US holdout (at c7d2f28) stopped with an error before any result file
+  was written, so nothing was computed to the end or seen and no scoring marker was set. The power check resamples
+  the holdout's 198 months, and with a single 16-month regime episode some resamples hold no regime month; the
+  H1 test then had no months to average and failed. Fixed: with no regime month the H1 test returns NaN (nothing
+  to test), and in the power check such a resample counts as no rejection, which can only lower the power
+  reported; the count of such resamples is reported. The research sample never produced such a resample.

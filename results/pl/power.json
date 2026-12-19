@@ -1,0 +1,16 @@
+[
+  {
+    "premium_annual": 0.2,
+    "power": 0.695,
+    "n_sim": 200,
+    "regime_months": 47,
+    "resamples_without_regime_months": 0
+  },
+  {
+    "premium_annual": 0.1,
+    "power": 0.19,
+    "n_sim": 200,
+    "regime_months": 47,
+    "resamples_without_regime_months": 0
+  }
+]

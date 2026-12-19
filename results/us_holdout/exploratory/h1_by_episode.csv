@@ -1,0 +1,2 @@
+episode,months,B_real_annual,B_plus_L_real_annual,diff_monthly,diff_ci_low,diff_ci_high,p_one_sided,without_months,without_diff_monthly,without_ci_low,without_ci_high,without_p_one_sided
+2021-03..2022-06,16,-0.103555,-0.0817214,0.00181948,-0.000928863,0.0047148,0.0842235,0,,,,

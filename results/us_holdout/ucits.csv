@@ -1,0 +1,6 @@
+sleeve,months,share_of_months_in_breach_20,share_of_months_in_breach_20_35,max_single_median,max_sector_median,commodities_median,gross_notional_median,fund_gross_at_headline_weight,portfolio_months,sharpe_B_plus_headline
+L0,198,0,0,0.111111,0.296296,19,1,0.1,198,0.901829
+L0_ucits,198,0,0,0.111111,0.296296,19,1,0.1,198,0.901829
+L_static,198,0,0,0.0888642,0.296296,19,0.797784,0.0797784,198,0.902944
+T_static,198,0.030303,0,0.132991,0.303456,19,1.06666,0.106666,198,0.94738
+M_static,198,0.010101,0,0.127081,0.307966,19,0.795536,0.0795536,198,0.940653
