@@ -83,11 +83,13 @@ exploratory/`, which every run writes. Tests: `tests/test_v2.py`.
 
 ## Open decisions
 
-1. The fast signal: 21 sessions (one month), as in Goulding, Harvey and Mazzoleni (2023), with equal weights on
-   the two speeds. Proposed.
-2. The drag grid: 0, 1, 2 and 3.6% a year. Proposed.
-3. Whether V3 and V4 are confirmatory for the US holdout and the Polish sample. Proposed: yes; on the research
-   sample they stay exploratory, since they were chosen after seeing it.
+All three closed on 2026-12-19, accepted by the author as proposed.
+
+1. ~~The fast signal~~: 21 sessions (one month), as in Goulding, Harvey and Mazzoleni (2023), with equal weights on
+   the two speeds.
+2. ~~The drag grid~~: 0, 1, 2 and 3.6% a year.
+3. ~~Whether V3 and V4 are confirmatory~~: yes, for the US holdout and the Polish sample; on the research sample
+   they stay exploratory, since they were chosen after seeing it.
 
 ## References
 
