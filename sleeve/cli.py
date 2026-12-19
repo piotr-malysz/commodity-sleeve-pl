@@ -11,12 +11,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, data, guard, regimes, report, ucits
+from . import analysis, data, explore, guard, regimes, report, ucits, v2
 from .bonds import par_bond_monthly_return, tracking
 from .config import DEFAULT, SAMPLES, TRADE_LAG_SESSIONS, US_BOND, US_EQUITY
 from .sleeves import build_sleeves, reference_tsmom_daily, relag
 
 RESULTS = Path("results")
+PLAN_V2 = Path("PLAN_v2.md")
 
 
 @functools.lru_cache(maxsize=1)
@@ -120,6 +121,13 @@ def cmd_run(args) -> None:
     summary = analysis.sensitivity_summary(out["hypotheses"], out["spa"], sens)
     for p in report.write_sample({"summary": summary}, folder / "sensitivity"):
         print(p)
+    for p in report.write_sample(explore.run(inp, cfg, lvl), folder / "exploratory"):
+        print(p)
+    if guard.is_registered(PLAN_V2):
+        for p in report.write_sample(v2.run(inp, cfg, lvl), folder / "v2"):
+            print(p)
+    else:
+        print(f"{PLAN_V2} is a draft or missing: the v2 analyses were not run")
     guard.mark_scored(args.sample)
 
 
