@@ -3,20 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
 
 from . import analysis, data, guard, regimes, report, ucits
 from .bonds import par_bond_monthly_return, tracking
-from .config import DEFAULT, SAMPLES, US_BOND, US_EQUITY
-from .sleeves import build_sleeves, reference_tsmom_daily
+from .config import DEFAULT, SAMPLES, TRADE_LAG_SESSIONS, US_BOND, US_EQUITY
+from .sleeves import build_sleeves, reference_tsmom_daily, relag
 
 RESULTS = Path("results")
 
 
+@functools.lru_cache(maxsize=1)
 def _sepp():
     prices = data.load_sepp()
     lvl, sectors = data.commodity_prices(prices)
@@ -32,6 +35,7 @@ def cmd_data(args) -> None:
     series["usdpln"] = data.load_usdpln()
     series["wig"] = data.load_wig()
     series["tbsp"] = data.load_tbsp()
+    series["aqr_ew_excess"] = data.load_aqr()
     cov = data.coverage(series)
     with pd.option_context("display.max_rows", 200, "display.width", 140):
         print(cov.to_string(index=False))
@@ -62,7 +66,7 @@ def us_inputs(cfg, sample: str) -> analysis.SampleInputs:
         name=sample, equity=(eq + cash).dropna(), bond=(bd + cash).dropna(), cash=cash,
         inflation=data.inflation_monthly(cpi), inflation_yoy=regimes.yoy(cpi),
         sleeves=build_sleeves(lvl, sectors, cfg, groups := ucits.commodity_groups(lvl)), sectors=sectors,
-        window=SAMPLES[sample], ucits_groups=groups)
+        window=SAMPLES[sample], ucits_groups=groups, aqr=data.load_aqr())
 
 
 def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
@@ -78,7 +82,7 @@ def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
         inflation=data.inflation_monthly(hicp), inflation_yoy=regimes.yoy(hicp),
         sleeves=build_sleeves(lvl, sectors, cfg, groups := ucits.commodity_groups(lvl)), sectors=sectors,
         window=SAMPLES[sample], cash_usd=data.rate_to_cash_return(data.load_fred("us_tbill")), fx_return=fx,
-        extra=extra, ucits_groups=groups)
+        extra=extra, ucits_groups=groups, aqr=data.load_aqr())
 
 
 def cmd_regimes(args) -> None:
@@ -104,7 +108,17 @@ def cmd_run(args) -> None:
     inp.regime_premium = args.regime_premium
     out = analysis.run_sample(inp, cfg)
     out.update(inp.extra)
-    for p in report.write_sample(out, RESULTS / args.sample):
+    folder = RESULTS / args.sample
+    for p in report.write_sample(out, folder):
+        print(p)
+    _, lvl, _ = _sepp()
+    lagged = replace(inp, sleeves=relag(inp.sleeves, lvl, TRADE_LAG_SESSIONS))
+    sens = analysis.sensitivities(inp, cfg, lagged)
+    for name, res in sens.items():
+        for p in report.write_sample(res, folder / "sensitivity" / name):
+            print(p)
+    summary = analysis.sensitivity_summary(out["hypotheses"], out["spa"], sens)
+    for p in report.write_sample({"summary": summary}, folder / "sensitivity"):
         print(p)
     guard.mark_scored(args.sample)
 

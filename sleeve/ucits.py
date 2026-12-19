@@ -104,12 +104,13 @@ def concentration(weights: pd.DataFrame, sectors: dict[str, str], groups: pd.Dat
 
 
 def breaches(conc: pd.DataFrame, single_cap: float = UCITS_SINGLE_CAP,
-             exception_cap: float = UCITS_EXCEPTION_CAP, with_exception: bool = False) -> pd.Series:
+             exception_cap: float = UCITS_EXCEPTION_CAP, with_exception: bool = False, tol: float = 1e-9) -> pd.Series:
     """True where the index breaks the 20% rule, or, with_exception, the rule 'one component up to 35%, the rest
-    up to 20%'."""
+    up to 20%'. An exposure equal to a cap up to rounding (tol) is not a breach: capped weights land on the cap
+    with floating-point error (0.20000000000000004)."""
     if with_exception:
-        return (conc["max_single"] > exception_cap) | (conc["second_single"] > single_cap)
-    return conc["max_single"] > single_cap
+        return (conc["max_single"] > exception_cap + tol) | (conc["second_single"] > single_cap + tol)
+    return conc["max_single"] > single_cap + tol
 
 
 def cap_shares(shares: np.ndarray, single_cap: float = UCITS_SINGLE_CAP, exception_cap: float | None = None,
