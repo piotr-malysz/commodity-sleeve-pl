@@ -4,9 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "commodity-sleeve-pl"
-version = "0.1.0"
+version = "1.0.0"
 description = "Should a Polish 60/40 portfolio hold commodities, in what form, how much, and with or without a dollar hedge?"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "piotr-malysz"}]
 requires-python = ">=3.11"
+keywords = ["commodities", "trend following", "inflation", "portfolio", "pre-registration", "Poland"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Science/Research",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
 dependencies = [
     "numpy>=2.0",
     "pandas>=2.2",
@@ -17,6 +28,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Repository = "https://github.com/piotr-malysz/commodity-sleeve-pl"
+Results = "https://github.com/piotr-malysz/commodity-sleeve-pl/blob/main/DETAILS.md"
 
 [project.scripts]
 sleeve = "sleeve.cli:main"

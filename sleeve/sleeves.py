@@ -31,10 +31,6 @@ class Sleeve:
         return (self.gross - cost_mult * (self.trade_cost + roll_mult * self.roll_cost)
                 - fee_bps / 1e4 / 12.0).rename(self.name)
 
-    @property
-    def gross_notional(self) -> pd.Series:
-        return self.weights.abs().sum(axis=1)
-
 
 # --------------------------------------------------------------------------------------------------- building blocks
 

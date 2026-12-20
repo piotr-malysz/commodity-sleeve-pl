@@ -1,4 +1,4 @@
-"""Command line: sleeve data | check-signal | regimes | run."""
+"""Command line: sleeve data | check-signal | regimes | run | descriptive | figures."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, data, explore, guard, regimes, report, ucits, v2
+from . import analysis, data, descriptive, explore, guard, regimes, report, ucits, v2
 from .bonds import par_bond_monthly_return, tracking
 from .config import DEFAULT, SAMPLES, TRADE_LAG_SESSIONS, US_BOND, US_EQUITY
 from .sleeves import build_sleeves, reference_tsmom_daily, relag
@@ -100,14 +100,15 @@ def cmd_regimes(args) -> None:
     print(table.to_string(index=False))
 
 
+def _inputs(cfg, sample: str) -> analysis.SampleInputs:
+    return us_inputs(cfg, sample) if sample.startswith("us") else pl_inputs(cfg, sample)
+
+
 def cmd_run(args) -> None:
     guard.require_registered()
     guard.require_unscored(args.sample, args.force)
     cfg = DEFAULT
-    if args.sample.startswith("us"):
-        inp = us_inputs(cfg, args.sample)
-    else:
-        inp = pl_inputs(cfg, args.sample)
+    inp = _inputs(cfg, args.sample)
     inp.regime_premium = args.regime_premium
     out = analysis.run_sample(inp, cfg)
     out.update(inp.extra)
@@ -115,6 +116,8 @@ def cmd_run(args) -> None:
     for p in report.write_sample(out, folder):
         print(p)
     _, lvl, _ = _sepp()
+    for p in report.write_sample({"descriptive": descriptive.table(analysis.Sample(inp, cfg), lvl)}, folder):
+        print(p)
     lagged = replace(inp, sleeves=relag(inp.sleeves, lvl, TRADE_LAG_SESSIONS))
     sens = analysis.sensitivities(inp, cfg, lagged)
     for name, res in sens.items():
@@ -131,6 +134,26 @@ def cmd_run(args) -> None:
     else:
         print(f"{PLAN_V2} is a draft or missing: the v2 analyses were not run")
     guard.mark_scored(args.sample)
+
+
+def cmd_descriptive(args) -> None:
+    """Risk contribution, turnover and cost drag (sleeve/descriptive.py) for a sample already run, with a check that
+    the recomputed portfolios match its grid.csv; no test is run. A scored sample needs --force, and the rerun is
+    recorded in its marker."""
+    guard.require_registered()
+    folder = RESULTS / args.sample
+    if not (folder / "grid.csv").exists():
+        raise SystemExit(f"run the sample first: {folder / 'grid.csv'} not found")
+    guard.require_unscored(args.sample, args.force)
+    cfg = DEFAULT
+    s = analysis.Sample(_inputs(cfg, args.sample), cfg)
+    _, lvl, _ = _sepp()
+    out = {"descriptive": descriptive.table(s, lvl),
+           "descriptive_check": descriptive.check_against_grid(s, pd.read_csv(folder / "grid.csv"))}
+    for p in report.write_sample(out, folder):
+        print(p)
+    print(json.dumps(out["descriptive_check"], indent=2))
+    guard.note_rerun(args.sample, "descriptive measures (PLAN.md log, 2026-12-20)")
 
 
 LABELS = {"us_research": "US 1970-2009", "us_holdout": "US 2010-2026", "pl": "Poland 2002-2026"}
@@ -170,6 +193,10 @@ def main(argv: list[str] | None = None) -> None:
                         "(default: the config value from Neville et al.)")
     p.add_argument("--force", action="store_true", help="rescore a score-once sample (must be declared)")
     p.set_defaults(fn=cmd_run)
+    p = sub.add_parser("descriptive", help="risk contribution, turnover and cost drag of a sample already run")
+    p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
+    p.add_argument("--force", action="store_true", help="read a score-once sample again (must be declared)")
+    p.set_defaults(fn=cmd_descriptive)
     p = sub.add_parser("figures", help="draw the three README figures from the scored samples")
     p.set_defaults(fn=cmd_figures)
     args = ap.parse_args(argv)
