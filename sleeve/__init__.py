@@ -1,3 +1,3 @@
-"""Commodities in a PLN multi-asset portfolio (see PLAN.md)."""
+"""Commodities in a Polish 60/40 portfolio (see README.md and PLAN.md)."""
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

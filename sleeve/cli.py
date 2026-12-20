@@ -1,4 +1,4 @@
-"""Command line: sleeve data | check-signal | regimes | run."""
+"""Command line: sleeve data | check-signal | regimes | run | figures."""
 
 from __future__ import annotations
 
