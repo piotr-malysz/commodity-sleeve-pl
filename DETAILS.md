@@ -1,6 +1,7 @@
 # Details
 
-All numbers below come from `results/` and `figures/data/`. The plans are [PLAN.md](PLAN.md) (registered
+All numbers below come from `results/` (a guide to its files is in [results/README.md](results/README.md)) and
+`figures/data/`. The plans are [PLAN.md](PLAN.md) (registered
 2026-12-17, commit cbc443b) and [PLAN_v2.md](PLAN_v2.md) (registered 2026-12-19, commit 59a1c8b). The US holdout
 and the Polish sample were each scored once, at commit 006e4b6 (markers `results/.scored_us_holdout` and
 `results/.scored_pl`), and their results were committed before they were read (c9ed5e5). Everything that changed
@@ -118,6 +119,9 @@ needs a cap, but the cap binds rarely after 2009.
   correlation of 0.76 and a tracking error of 4.7% a year (2007-2026).
 - Costs are modelled, not observed; the roll cost of a published index is priced (V2), not measured.
 - October 2025 US CPI was not published; it is interpolated (PLAN.md log).
+- Three descriptive measures the plan listed without a threshold are not reported: the sleeve's risk contribution,
+  turnover, and yearly cost drag (PLAN.md log, 2026-12-20). No hypothesis depends on them; `costs.csv` shows how
+  the Sharpe ratio changes with costs.
 
 ## What this means for a portfolio manager
 
