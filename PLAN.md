@@ -488,3 +488,16 @@ regime was computed.
   H1 test then had no months to average and failed. Fixed: with no regime month the H1 test returns NaN (nothing
   to test), and in the power check such a resample counts as no rejection, which can only lower the power
   reported; the count of such resamples is reported. The research sample never produced such a resample.
+- 2026-12-20, found while tidying the repository after scoring: three measures that "Hypotheses" lists as reported
+  without a threshold were never written out: the sleeve's risk contribution, turnover, and cost drag as a yearly
+  figure (costs.csv gives only the Sharpe ratio at 0x, 1x and 2x costs). No test or decision rule depends on them.
+  They are not reported for any sample; computing them for the US holdout and Poland would mean a second run of
+  those samples and would be logged here. "Evaluation" also asks for the code to be frozen at a tagged commit: the
+  scoring commit (4f300e5) is recorded in results/.scored_us_holdout and results/.scored_pl rather than by a tag.
+- 2026-12-20, decided by the project owner after the entry above: the three measures are computed for all three
+  samples by `sleeve descriptive` (sleeve/descriptive.py, whose docstring defines them) and written to
+  descriptive.csv; `sleeve run` now writes that file too. The data files are those of the scored runs (every
+  SHA-256 in data/manifest.json checked), and descriptive_check.json shows that the Sharpe ratio and volatility of
+  every variant, recomputed, equal grid.csv to its six significant digits. No test, threshold or scored result
+  file changes. Reading the US holdout and Poland again needs --force; each such run is recorded in the sample's
+  marker file.

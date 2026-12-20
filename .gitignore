@@ -4,6 +4,5 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 build/
-data/
-cache/
+/data/
 results/**/*.log
