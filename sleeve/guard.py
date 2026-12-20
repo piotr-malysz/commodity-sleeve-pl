@@ -66,3 +66,11 @@ def mark_scored(sample: str, results: Path = Path("results")) -> None:
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with marker(sample, results).open("a") as fh:
             fh.write(f"commit {_commit()} at {stamp}\n")
+
+
+def note_rerun(sample: str, what: str, results: Path = Path("results")) -> None:
+    """Records in a scored sample's marker that it was read again, and for what (PLAN.md log)."""
+    if sample in SCORE_ONCE and marker(sample, results).exists():
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with marker(sample, results).open("a") as fh:
+            fh.write(f"{what}: commit {_commit()} at {stamp}\n")
