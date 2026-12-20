@@ -10,7 +10,7 @@ readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "piotr-malysz"}]
 requires-python = ">=3.11"
-keywords = ["commodities", "trend following", "inflation", "portfolio", "pre-registration", "Poland"]
+keywords = ["commodities", "trend following", "inflation", "portfolio", "Poland"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",

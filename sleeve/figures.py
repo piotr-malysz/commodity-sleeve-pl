@@ -1,4 +1,4 @@
-"""The three README figures of PLAN.md ("Repository layout"): Sharpe and drawdown against the sleeve weight, real
+"""The three README figures: Sharpe and drawdown against the sleeve weight, real
 returns in each inflation regime, and hedged against unhedged in Poland. Descriptive only: no test is run here, and
 the numbers behind each figure are written beside it as CSV."""
 

@@ -1,4 +1,4 @@
-"""PLN returns of a USD futures sleeve (PLAN.md, "Portfolios", Currency)."""
+"""PLN returns of a USD futures sleeve."""
 
 from __future__ import annotations
 

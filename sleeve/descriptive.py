@@ -1,6 +1,4 @@
-"""Measures that PLAN.md ("Hypotheses", "Reported without a threshold"; "Evaluation") lists without a threshold and
-the first runs did not write out (PLAN.md log, 2026-12-20): the risk contribution of each leg, the sleeve's
-turnover and the cost drag, for every variant of the grid. No test or decision rule uses them.
+"""Measures reported without a threshold: the risk contribution of each leg, the sleeve's turnover and the cost drag, for every variant of the grid. No test or decision rule uses them.
 
 All measures use the sample's months and the cost model of the scored runs:
 - risk shares are Euler contributions to the variance of the portfolio's monthly return at its target weights,

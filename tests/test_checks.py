@@ -1,4 +1,4 @@
-"""The registered checks: AQR cross-check, block lengths, trades one session later, the US sample from 1983."""
+"""The checks: AQR cross-check, block lengths, trades one session later, the US sample from 1983."""
 
 import io
 from datetime import datetime

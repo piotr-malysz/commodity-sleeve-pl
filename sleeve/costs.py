@@ -1,5 +1,5 @@
-"""Cost model (PLAN.md, "Costs"). All costs are fractions of capital per month. A trade made at a decision date is
-charged in the first month it is held."""
+"""Cost model. All costs are fractions of capital per month. A trade made at a decision date is charged in the
+first month it is held."""
 
 from __future__ import annotations
 

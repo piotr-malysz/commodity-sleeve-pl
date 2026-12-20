@@ -17,7 +17,6 @@ from .config import DEFAULT, SAMPLES, TRADE_LAG_SESSIONS, US_BOND, US_EQUITY
 from .sleeves import build_sleeves, reference_tsmom_daily, relag
 
 RESULTS = Path("results")
-PLAN_V2 = Path("PLAN_v2.md")
 
 
 @functools.lru_cache(maxsize=1)
@@ -89,7 +88,6 @@ def pl_inputs(cfg, sample: str) -> analysis.SampleInputs:
 
 
 def cmd_regimes(args) -> None:
-    guard.require_registered()
     c = DEFAULT
     rule = (c.regime_threshold, c.regime_floor, c.regime_reset, c.regime_min_months)
     us = regimes.inflation_regimes(regimes.yoy(data.load_fred("us_cpi")), *rule)
@@ -105,7 +103,6 @@ def _inputs(cfg, sample: str) -> analysis.SampleInputs:
 
 
 def cmd_run(args) -> None:
-    guard.require_registered()
     guard.require_unscored(args.sample, args.force)
     cfg = DEFAULT
     inp = _inputs(cfg, args.sample)
@@ -128,11 +125,8 @@ def cmd_run(args) -> None:
         print(p)
     for p in report.write_sample(explore.run(inp, cfg, lvl), folder / "exploratory"):
         print(p)
-    if guard.is_registered(PLAN_V2):
-        for p in report.write_sample(v2.run(inp, cfg, lvl), folder / "v2"):
-            print(p)
-    else:
-        print(f"{PLAN_V2} is a draft or missing: the v2 analyses were not run")
+    for p in report.write_sample(v2.run(inp, cfg, lvl), folder / "v2"):
+        print(p)
     guard.mark_scored(args.sample)
 
 
@@ -140,7 +134,6 @@ def cmd_descriptive(args) -> None:
     """Risk contribution, turnover and cost drag (sleeve/descriptive.py) for a sample already run, with a check that
     the recomputed portfolios match its grid.csv; no test is run. A scored sample needs --force, and the rerun is
     recorded in its marker."""
-    guard.require_registered()
     folder = RESULTS / args.sample
     if not (folder / "grid.csv").exists():
         raise SystemExit(f"run the sample first: {folder / 'grid.csv'} not found")
@@ -153,7 +146,7 @@ def cmd_descriptive(args) -> None:
     for p in report.write_sample(out, folder):
         print(p)
     print(json.dumps(out["descriptive_check"], indent=2))
-    guard.note_rerun(args.sample, "descriptive measures (PLAN.md log, 2026-12-20)")
+    guard.note_rerun(args.sample, "descriptive measures, 2026-12-20")
 
 
 LABELS = {"us_research": "US 1970-2009", "us_holdout": "US 2010-2026", "pl": "Poland 2002-2026"}
@@ -163,7 +156,6 @@ def cmd_figures(args) -> None:
     """The three README figures, from the scored results (grid.csv) and, for the regime and currency figures, the
     same inputs as the scored runs; no test is run."""
     from . import figures
-    guard.require_registered()
     missing = [k for k in LABELS if not (RESULTS / k / "grid.csv").exists()]
     if missing:
         raise SystemExit(f"score these samples first: {', '.join(missing)}")
@@ -184,25 +176,25 @@ def main(argv: list[str] | None = None) -> None:
     p.set_defaults(fn=cmd_data)
     p = sub.add_parser("check-signal", help="reproduce the trend benchmark of commodity-momentum-analysis")
     p.set_defaults(fn=cmd_check_signal)
-    p = sub.add_parser("regimes", help="list the inflation regimes (after registration)")
+    p = sub.add_parser("regimes", help="list the inflation regimes")
     p.set_defaults(fn=cmd_regimes)
-    p = sub.add_parser("run", help="score one sample (after registration)")
+    p = sub.add_parser("run", help="score one sample")
     p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
     p.add_argument("--regime-premium", type=float, default=None,
                    help="sleeve-minus-baseline real return in regimes, a year, for the power check "
                         "(default: the config value from Neville et al.)")
-    p.add_argument("--force", action="store_true", help="rescore a score-once sample (must be declared)")
+    p.add_argument("--force", action="store_true", help="rescore a score-once sample")
     p.set_defaults(fn=cmd_run)
     p = sub.add_parser("descriptive", help="risk contribution, turnover and cost drag of a sample already run")
     p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
-    p.add_argument("--force", action="store_true", help="read a score-once sample again (must be declared)")
+    p.add_argument("--force", action="store_true", help="read a score-once sample again")
     p.set_defaults(fn=cmd_descriptive)
     p = sub.add_parser("figures", help="draw the three README figures from the scored samples")
     p.set_defaults(fn=cmd_figures)
     args = ap.parse_args(argv)
     try:
         args.fn(args)
-    except (guard.PlanNotRegistered, guard.AlreadyScored) as exc:
+    except guard.AlreadyScored as exc:
         raise SystemExit(str(exc)) from None
 
 

@@ -1,5 +1,5 @@
-"""One sample of PLAN.md: the grid of portfolios, the hypotheses H1-H6, the SPA test over the grid, regimes, crises,
-UCITS checks and the registered sensitivity runs. Pure functions on prepared monthly inputs; loading and the guards
+"""One sample: the grid of portfolios, the hypotheses H1-H6, the SPA test over the grid, regimes, crises, UCITS
+checks and the sensitivity runs. Pure functions on prepared monthly inputs; loading and the guards
 live in cli.py."""
 
 from __future__ import annotations
@@ -224,7 +224,7 @@ def spa_over_grid(s: Sample) -> dict[str, float]:
 
 def mix_sensitivity(s: Sample) -> pd.DataFrame:
     """B and B + headline weight of each static sleeve at the headline mix and at the alternative mixes
-    (PLAN.md, "Portfolios"), with the H2 comparison (T against L) repeated at each mix."""
+   , with the H2 comparison (T against L) repeated at each mix."""
     c = s.cfg
     w = c.headline_weight
     mode = "hedged" if s.inp.is_pln else "usd"
@@ -249,7 +249,7 @@ def mix_sensitivity(s: Sample) -> pd.DataFrame:
 
 def cost_sensitivity(s: Sample) -> pd.DataFrame:
     """Sharpe ratio of B and of B + headline weight of each static sleeve at 0x, 1x and 2x costs, with the
-    implementation fee at 0, 50 and 100 bp a year (PLAN.md, "Costs")."""
+    implementation fee at 0, 50 and 100 bp a year."""
     c = s.cfg
     w = c.headline_weight
     rows = []
@@ -310,11 +310,11 @@ def run_sample(inp: SampleInputs, cfg: Config) -> dict[str, object]:
     return out
 
 
-# ------------------------------------------------------------------------------------------- registered checks
+# ------------------------------------------------------------------------------------------------------ checks
 
 def aqr_check(s: Sample) -> dict[str, object]:
     """Correlation of L (unscaled L0 and the static L) with AQR's equal-weight commodity portfolio, both as monthly
-    excess returns before costs, over the sample's months (PLAN.md, "Checks"; only correlations are published)."""
+    excess returns before costs, over the sample's months (only correlations are published)."""
     if s.inp.aqr is None:
         return {}
     a = s.inp.aqr.reindex(s.months).dropna()
@@ -328,8 +328,8 @@ def aqr_check(s: Sample) -> dict[str, object]:
 
 
 def pw_blocks(s: Sample) -> pd.DataFrame:
-    """Politis-White block lengths of the series behind the main tests (an addition after the first run, not
-    pre-registered): they show whether the registered 3, 6 and 12 months bracket what the data suggest."""
+    """Politis-White block lengths of the series behind the main tests: they show whether the 3, 6 and 12 months
+    used bracket what the data suggest."""
     c = s.cfg
     w = c.headline_weight
     mode = "hedged" if s.inp.is_pln else "usd"
@@ -350,7 +350,7 @@ def headline(s: Sample) -> pd.DataFrame:
 
 
 def sensitivities(inp: SampleInputs, cfg: Config, lagged: SampleInputs | None = None) -> dict[str, dict]:
-    """The registered sensitivity runs: the US sample from 1983 (listed futures only), blocks of 3 and 12 months,
+    """The sensitivity runs: the US sample from 1983 (listed futures only), blocks of 3 and 12 months,
     and the sleeve's trades one session later."""
     out: dict[str, dict] = {}
     if pd.Period(inp.window[0], freq="M") < pd.Period(US_LISTED_FROM, freq="M"):

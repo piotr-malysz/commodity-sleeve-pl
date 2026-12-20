@@ -1,4 +1,4 @@
-"""Power of the H1 test (PLAN.md, "Power"): how often the test finds a known regime premium."""
+"""Power of the H1 test: how often the test finds a known regime premium."""
 
 from __future__ import annotations
 

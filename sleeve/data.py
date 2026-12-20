@@ -274,8 +274,8 @@ def load_tbsp(refresh: bool = False, first: str = "2006-12", pause: float = 0.2)
 
 
 def load_aqr(refresh: bool = False) -> pd.Series:
-    """AQR equal-weight commodity portfolio, monthly excess returns, for the cross-check of L only (PLAN.md,
-    "Data": downloaded at run time, never committed, credited to AQR Capital Management, LLC)."""
+    """AQR equal-weight commodity portfolio, monthly excess returns, for the cross-check of L only
+    (downloaded at run time, never committed, credited to AQR Capital Management, LLC)."""
     return parse_aqr_xlsx(cached("aqr_commodities_long_run.xlsx", AQR_URL, refresh))
 
 
@@ -292,7 +292,7 @@ def commodity_prices(prices: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str]
 
 
 def coverage(series: dict[str, pd.Series | pd.DataFrame]) -> pd.DataFrame:
-    """First and last dates only: what may be printed before the plan is registered."""
+    """First and last dates of each series."""
     rows = []
     for name, s in series.items():
         if isinstance(s, pd.DataFrame):
