@@ -18,6 +18,7 @@ investor lowers tail losses by leaving its dollar exposure unhedged.
 | H2 trend's Sharpe above long-only's | p = 0.06 | p = 0.29 | p = 0.86 |
 | V3 long-only's gain rises with the inflation surprise | p = 0.0002 (exploratory) | p = 0.003 | p = 0.0004 |
 | H4 unhedged dollar exposure: lower CVaR than hedged | | | yes |
+| Sleeve's share of the portfolio's variance: long-only / trend | 1.9% / -0.1% | 5.3% / 1.1% | 3.3% / -0.1% |
 
 B is the 60/40 baseline; "+ long-only" moves 10% of it into a fully collateralised long-only commodity futures
 sleeve, "+ trend" into a trend-following sleeve, "+ mix" into half of each. Every result, the limitations and
@@ -45,6 +46,7 @@ second time.
 | 2026-12-19 | PLAN_v2.md registered | [50f9b06](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/50f9b06) |
 | 2026-12-19 | US holdout (2010-2026) and Polish sample (2002-2026) scored once with the code at this commit | [4f300e5](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/4f300e5) |
 | 2026-12-19 | Their results committed before they were read | [74337f3](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/74337f3) |
+| 2026-12-20 | Risk contribution, turnover and cost drag, listed in the plan but missed, computed for all three samples; no test changes | [b18e6f9](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/b18e6f9) |
 
 Statistics: Ledoit-Wolf tests of Sharpe differences, stationary bootstrap intervals, Hansen's SPA and Romano-Wolf
 StepM over the grid of variants, Holm corrections, and a power check with a known regime premium. Changes made after
@@ -72,13 +74,14 @@ sleeve/            the Python package
     power.py       power of the H1 test
     ucits.py       ESMA 20/35 diversification checks
     analysis.py    one sample: grid, H1-H6, SPA, registered sensitivity runs
+    descriptive.py risk contribution, turnover and cost drag of every variant
     explore.py     analyses added after the first run; plan v2's V3 (inflation surprise) and V4 (StepM) reuse them
     v2.py          plan v2's V1 (blended slow and fast trend) and V2 (index roll drag)
     figures.py     the three figures
     guard.py       registration and score-once guards
     report.py      writes results/
     cli.py         the `sleeve` command
-tests/             69 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guards)
+tests/             75 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guards)
 ```
 
 ## Reproduce
@@ -89,11 +92,13 @@ pytest -q
 sleeve data                       # downloads every source into data/ and prints first and last dates
 sleeve check-signal               # reproduces the trend result of commodity-momentum-analysis (0.94 and 0.77)
 sleeve run --sample us_research   # the research sample; can be rerun at will
+sleeve descriptive --sample us_research   # risk contribution, turnover and cost drag only
 sleeve figures                    # the three figures
 ```
 
-`sleeve run --sample us_holdout` and `--sample pl` refuse to run again: both samples have been scored. `--force`
-overrides this, and any such rerun belongs in the PLAN.md log with its reason. The first TBSP download makes about
+`sleeve run` and `sleeve descriptive` refuse to read `us_holdout` or `pl` again: both samples have been scored.
+`--force` overrides this; any such run belongs in the PLAN.md log with its reason and is recorded in the sample's
+marker file. The first TBSP download makes about
 480 requests and takes about eight minutes; later runs read `data/`.
 
 ## Data and credits

@@ -76,6 +76,28 @@ V3 is the most stable result of the project: the long-only sleeve's gain over B 
 every sample. V2's break-even drag is above 3.6% a year in the US research sample; after 2009 and in Poland, H1 is
 not significant even without drag.
 
+## Risk, turnover and costs (reported without a threshold)
+
+| w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
+|---|---|---|---|
+| Equities' share of B's variance | 87% | 96% | 92% |
+| Sleeve's share of the portfolio's variance: L / T / M | 1.9% / -0.1% / 0.7% | 5.3% / 1.1% / 4.0% | hedged 3.3% / -0.1% / 2.1%; unhedged -2.2% / -5.5% / -3.5% |
+| Futures traded a year per unit of sleeve: L / T / M | 57% / 382% / 246% | 53% / 435% / 300% | 55% / 428% / 299% |
+| Sleeve's own costs a year, trading + roll: L / T | 2 + 37 bp / 15 + 47 bp | 2 + 39 bp / 17 + 52 bp | 2 + 39 bp / 17 + 50 bp, + 24 bp hedge |
+| Portfolio's cost drag a year: B / + L / + T / + M | 1.5 / 5.5 / 7.8 / 5.8 bp | 1.5 / 5.5 / 8.5 / 6.4 bp | 1.9 / 8.4 / 11.0 / 9.3 bp |
+
+Equities carry nearly all of a 60/40 portfolio's risk. A 10% trend sleeve carries almost none of it, because its
+returns barely move with the portfolio's; a long-only sleeve carries about 2-5%. Unhedged in Poland, every sleeve has a
+negative share, so it lowers the portfolio's variance: H4 seen from the variance side, since the dollar tends to rise
+against the zloty when WIG falls. Trend trades about four times its capital in futures a year (about six with EWMA
+scaling), long-only about half; the roll, not trading, is the larger cost of every sleeve. Under the cost
+assumptions of PLAN.md, a 10% sleeve with static scaling adds 4-9 bp a year of costs to the portfolio.
+
+Risk shares are Euler contributions to the variance of monthly returns at the target weights; turnover and costs
+follow the cost model (definitions in `sleeve/descriptive.py`; every variant in `descriptive.csv`). They were computed
+on 2026-12-20, after scoring, from the same data files; the recomputed Sharpe ratio and volatility of every variant
+match `grid.csv` (`descriptive_check.json`, PLAN.md log). No test uses them.
+
 ## Registered checks
 
 - **L against AQR's equal-weight index** (AQR Capital Management, LLC): correlation of monthly returns 0.93 in
@@ -119,15 +141,13 @@ needs a cap, but the cap binds rarely after 2009.
   correlation of 0.76 and a tracking error of 4.7% a year (2007-2026).
 - Costs are modelled, not observed; the roll cost of a published index is priced (V2), not measured.
 - October 2025 US CPI was not published; it is interpolated (PLAN.md log).
-- Three descriptive measures the plan listed without a threshold are not reported: the sleeve's risk contribution,
-  turnover, and yearly cost drag (PLAN.md log, 2026-12-20). No hypothesis depends on them; `costs.csv` shows how
-  the Sharpe ratio changes with costs.
 
 ## What this means for a portfolio manager
 
 **How much.** 10% is a sound default and up to 20% was better still in every sample for the trend and mixed sleeves
 (Figure 1); the grid stops at 20%, so nothing here supports more. A long-only sleeve beyond 10% added nothing to the
-Sharpe ratio after 2009.
+Sharpe ratio after 2009. A risk budget does not bind at these weights: a 10% trend sleeve with static scaling carried at
+most 1.1% of the portfolio's variance, and equities 87-96%.
 
 **Which form.** Trend following, or the mix, if the job is to make a 60/40 portfolio sturdier: it cut drawdowns and
 tail losses against B in all three samples, and StepM found trend and mix variants beating B in the US research
