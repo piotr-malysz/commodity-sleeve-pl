@@ -1,5 +1,4 @@
-"""Commodity sleeves (PLAN.md, "Portfolios"): L (long-only, equal notional), T (12-month trend, equal risk),
-M (half and half) and L0 (L unscaled and fully collateralised).
+"""Commodity sleeves: L (long-only, equal notional), T (12-month trend, equal risk), M (half and half) and L0 (L unscaled and fully collateralised).
 
 Conventions. Weights are indexed by the month in which they are held; they are set at the last session of the month
 before, from data up to and including that session. Returns are excess returns of fully collateralised futures
@@ -119,8 +118,8 @@ def assemble(name: str, weights: pd.DataFrame, r_monthly: pd.DataFrame, sectors:
 
 def build_sleeves(lvl: pd.DataFrame, sectors: dict[str, str], cfg: Config,
                   groups: pd.DataFrame | None = None) -> dict[str, Sleeve]:
-    """All sleeves of the plan: L0, and L, T, M under 'static' and 'ewma' scaling (keys like 'T_static'). With the
-    UCITS commodity groups, also L0_ucits: L0 with every commodity capped at 20% (PLAN.md, "UCITS constraints")."""
+    """All sleeves: L0, and L, T, M under 'static' and 'ewma' scaling (keys like 'T_static'). With the
+    UCITS commodity groups, also L0_ucits: L0 with every commodity capped at 20%."""
     r_daily = daily_returns(lvl)
     r_monthly = monthly_returns(month_end_values(lvl))
     raw_l, raw_t = long_only_raw(lvl, cfg), trend_raw(lvl, cfg)
@@ -156,7 +155,7 @@ def lagged_gross(weights: pd.DataFrame, lvl: pd.DataFrame, sessions: int = 1) ->
     session of month m the sleeve still holds month m - 1's weights, and month m's weights from its close on.
     Positions are fixed notionals within the month, as in `assemble`."""
     if sessions != 1:
-        raise NotImplementedError("only a one-session lag is registered")
+        raise NotImplementedError("only a one-session lag is implemented")
     r_first, r_rest = first_session_split(lvl[weights.columns])
     full = pd.period_range(weights.index.min() - 1, weights.index.max(), freq="M")
     w = weights.reindex(full).fillna(0.0)

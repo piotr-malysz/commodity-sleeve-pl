@@ -1,5 +1,4 @@
-"""Plan v2 (PLAN_v2.md): turning-point trend and the roll cost of an index product. Runs only once PLAN_v2.md is
-registered; cli.py checks that before calling `run`."""
+"""Follow-up tests V1 and V2: turning-point trend and the roll cost of an index product."""
 
 from __future__ import annotations
 

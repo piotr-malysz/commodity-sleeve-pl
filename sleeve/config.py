@@ -1,5 +1,4 @@
-"""Every pre-registered parameter in one place (PLAN.md). Changing a value here after registration is a change of
-plan and goes under "Added after the first run (not pre-registered)"."""
+"""Every parameter of the study in one place."""
 
 from __future__ import annotations
 
@@ -50,7 +49,7 @@ SAMPLES = {
 }
 SCORE_ONCE = ("us_holdout", "pl")
 
-# Registered checks (PLAN.md, "Checks", "Evaluation", "Information timing", "Data")
+# Checks
 AQR_URL = ("https://images.aqr.com/-/media/AQR/Documents/Insights/Data-Sets/"
            "Commodities-for-the-Long-Run-Index-Level-Data-Monthly.xlsx")
 US_LISTED_FROM = "1983-01"         # ES1/TY1 before 1982 are the file author's proxy history

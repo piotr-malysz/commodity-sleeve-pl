@@ -1,10 +1,10 @@
-"""Plan v2 code (sleeve/v2.py): blended trend signal, disagreement months, the run, and its guard."""
+"""Follow-up tests (sleeve/v2.py): blended trend signal, disagreement months and the run."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from sleeve import guard, v2
+from sleeve import v2
 from sleeve.config import Config
 
 from .conftest import synthetic_prices
@@ -50,14 +50,3 @@ def test_run_on_synthetic_inputs(sectors, pln):
     drag = out["V2_roll_drag"]
     assert list(drag["drag_bps"]) == list(v2.ROLL_DRAG_BPS)
     assert drag["sharpe_B_plus_L0_ucits"].is_monotonic_decreasing  # more drag, lower Sharpe
-
-
-def test_v2_runs_only_when_its_plan_is_registered(tmp_path):
-    plan = tmp_path / "PLAN_v2.md"
-    assert not guard.is_registered(plan)
-    plan.write_text("# Plan v2\n\n**DRAFT of 2026-12-19.** Not yet.\n")
-    assert not guard.is_registered(plan)
-    with pytest.raises(guard.PlanNotRegistered, match="PLAN_v2.md is still a draft"):
-        guard.require_registered(plan)
-    plan.write_text("# Plan v2\n\n**Registered on 2026-12-20.** Fixed.\n")
-    assert guard.is_registered(plan)

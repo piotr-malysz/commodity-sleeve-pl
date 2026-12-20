@@ -1,4 +1,4 @@
-"""Performance measures and the statistical tests of PLAN.md (Ledoit-Wolf, stationary bootstrap, Hansen's SPA)."""
+"""Performance measures and the statistical tests (Ledoit-Wolf, stationary bootstrap, Hansen's SPA)."""
 
 from __future__ import annotations
 

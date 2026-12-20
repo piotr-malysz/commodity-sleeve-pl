@@ -1,4 +1,4 @@
-"""Analyses added after the first run (sleeve/explore.py)."""
+"""Further analyses (sleeve/explore.py)."""
 
 import numpy as np
 import pandas as pd

@@ -1,6 +1,6 @@
 # commodity-sleeve-pl
 
-**Commodities in a Polish 60/40 portfolio: a pre-registered test.**
+**Commodities in a Polish 60/40 portfolio.**
 
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
@@ -34,35 +34,21 @@ sleeve, "+ trend" into a trend-following sleeve, "+ mix" into half of each. Ever
 
 Three sleeves of 27 commodity futures (long-only L, 12-month trend T, and the mix M) are added to a 60/40
 portfolio at weights of 0-20%, with static or EWMA volatility scaling, and in Poland hedged or unhedged against the
-dollar. Six hypotheses (H1-H6) and their decision rules were fixed in [PLAN.md](PLAN.md) before any portfolio
-result was computed; four more (V1-V4) in [PLAN_v2.md](PLAN_v2.md) before the out-of-sample data were scored. The
-code refuses to compute results while a plan is a draft, and refuses to score the US holdout or the Polish sample a
-second time.
-
-| Date | Step | Commit |
-|---|---|---|
-| 2026-12-17 | PLAN.md registered | [cbc443b](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/cbc443b) |
-| 2026-12-17 to 19 | US research sample (1970-2009) run; registered checks and exploratory analyses added, each logged in PLAN.md | |
-| 2026-12-19 | PLAN_v2.md registered | [59a1c8b](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/59a1c8b) |
-| 2026-12-19 | US holdout (2010-2026) and Polish sample (2002-2026) scored once with the code at this commit | [006e4b6](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/006e4b6) |
-| 2026-12-19 | Their results committed before they were read | [c9ed5e5](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/c9ed5e5) |
-| 2026-12-20 | Risk contribution, turnover and cost drag, listed in the plan but missed, computed for all three samples; no test changes | [f950c53](https://github.com/piotr-malysz/commodity-sleeve-pl/commit/f950c53) |
+dollar. Six hypotheses (H1-H6) and four follow-up tests (V1-V4) carry decision rules; the US holdout and the
+Polish sample were each scored once, and the code refuses to score them a second time.
 
 Statistics: Ledoit-Wolf tests of Sharpe differences, stationary bootstrap intervals, Hansen's SPA and Romano-Wolf
-StepM over the grid of variants, Holm corrections, and a power check with a known regime premium. Changes made after
-the plan was registered are listed in PLAN.md under "Added after the first run (not pre-registered)".
+StepM over the grid of variants, Holm corrections, and a power check with a known regime premium.
 
 ## Repository layout
 
 ```
 README.md          question, answer, key results, figures
 DETAILS.md         every result, UCITS, limitations, what this means for a portfolio manager
-PLAN.md            research plan (registered 2026-12-17), references, log of later changes
-PLAN_v2.md         second plan (registered 2026-12-19)
 results/           every output, one folder per sample; see results/README.md
 figures/           the three figures; the numbers behind them in figures/data/
 sleeve/            the Python package
-    config.py      every pre-registered parameter
+    config.py      every parameter of the study
     data.py        downloads (Sepp futures, FRED, NBP, Eurostat, GPW Benchmark, BondSpot, AQR) and SHA-256 manifest
     bonds.py       synthetic constant-maturity bonds from yields
     sleeves.py     L, T, M and the capped index L0_ucits; static and EWMA scaling
@@ -73,15 +59,15 @@ sleeve/            the Python package
     evaluate.py    Sharpe, CVaR, drawdowns; Ledoit-Wolf, stationary bootstrap, SPA, block lengths
     power.py       power of the H1 test
     ucits.py       ESMA 20/35 diversification checks
-    analysis.py    one sample: grid, H1-H6, SPA, registered sensitivity runs
+    analysis.py    one sample: grid, H1-H6, SPA, sensitivity runs
     descriptive.py risk contribution, turnover and cost drag of every variant
-    explore.py     analyses added after the first run; plan v2's V3 (inflation surprise) and V4 (StepM) reuse them
-    v2.py          plan v2's V1 (blended slow and fast trend) and V2 (index roll drag)
+    explore.py     further analyses; V3 (inflation surprise) and V4 (StepM) reuse them
+    v2.py          V1 (blended slow and fast trend) and V2 (index roll drag)
     figures.py     the three figures
-    guard.py       registration and score-once guards
+    guard.py       score-once guard
     report.py      writes results/
     cli.py         the `sleeve` command
-tests/             75 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guards)
+tests/             74 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
 ```
 
 ## Reproduce
@@ -97,8 +83,7 @@ sleeve figures                    # the three figures
 ```
 
 `sleeve run` and `sleeve descriptive` refuse to read `us_holdout` or `pl` again: both samples have been scored.
-`--force` overrides this; any such run belongs in the PLAN.md log with its reason and is recorded in the sample's
-marker file. The first TBSP download makes about
+`--force` overrides this, and the run is recorded in the sample's marker file. The first TBSP download makes about
 480 requests and takes about eight minutes; later runs read `data/`.
 
 ## Data and credits

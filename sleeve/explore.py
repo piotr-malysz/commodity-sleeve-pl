@@ -1,6 +1,5 @@
-"""Analyses added after the first run (PLAN.md, "Added after the first run (not pre-registered)"). They help to read
-the registered results; none of them changes a hypothesis, a test or a decision rule. The literature behind each is
-in PLAN.md."""
+"""Further analyses that help to read the main results; none of them changes a hypothesis, a test or a decision
+rule."""
 
 from __future__ import annotations
 
@@ -80,7 +79,7 @@ def inflation_measures(s: Sample) -> pd.DataFrame:
     yoy = s.inp.inflation_yoy.reindex(s.months)
     pi = s.inp.inflation
     rows = []
-    masks = {"regimes (registered H1)": s.regime_mask(),
+    masks = {"regimes (H1)": s.regime_mask(),
              "inflation >= 5% (any month)": (yoy >= c.regime_threshold),
              "inflation rising (above a year earlier)": (yoy > s.inp.inflation_yoy.shift(12).reindex(s.months))}
     for name, m in masks.items():

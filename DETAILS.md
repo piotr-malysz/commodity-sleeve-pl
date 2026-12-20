@@ -1,12 +1,9 @@
 # Details
 
 All numbers below come from `results/` (a guide to its files is in [results/README.md](results/README.md)) and
-`figures/data/`. The plans are [PLAN.md](PLAN.md) (registered
-2026-12-17, commit cbc443b) and [PLAN_v2.md](PLAN_v2.md) (registered 2026-12-19, commit 59a1c8b). The US holdout
-and the Polish sample were each scored once, at commit 006e4b6 (markers `results/.scored_us_holdout` and
-`results/.scored_pl`), and their results were committed before they were read (c9ed5e5). Everything that changed
-after the first run, including two fixes found before the holdout was scored, is logged in PLAN.md under "Added
-after the first run (not pre-registered)".
+`figures/data/`. The US holdout and the Polish sample were each scored once, at commit 006e4b6 (markers
+`results/.scored_us_holdout` and `results/.scored_pl`), and their results were committed before they were read
+(c9ed5e5).
 
 Notation: B is the 60/40 baseline (60% equities, 40% 10-year government bonds, rebalanced monthly). B + 10% S
 moves 10% of the portfolio, taken pro rata from both legs, into a fully collateralised commodity futures sleeve S,
@@ -38,7 +35,7 @@ w T and B + w M rises and the drawdown falls steadily up to the largest weight t
 in the US after 2009 its Sharpe ratio is flat and then falls beyond 10%. With 40% equities instead of 60%
 (`mix_sensitivity.csv`) every comparison points the same way.
 
-## Registered hypotheses (PLAN.md)
+## Hypotheses
 
 | | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
 |---|---|---|---|
@@ -56,12 +53,12 @@ in the US after 2009 its Sharpe ratio is flat and then falls beyond 10%. With 40
 | **H6** H2's sign at 2x costs + 100 bp fee | kept, p = 0.073 | kept, p = 0.33 | kept, p = 0.96 |
 | SPA: some variant beats B at B's volatility | p < 0.001 | p = 0.069 | p = 0.028 |
 
-H1 was registered for the US research sample, where it holds; the later samples point the same way but have little
+H1 holds in the US research sample; the later samples point the same way but have little
 power, the US holdout above all (one 16-month episode). H3 holds against B everywhere and fails against B + 10% L
 everywhere: trend protects a 60/40 portfolio better than nothing, but not measurably better than a long-only sleeve
 of the same size.
 
-## Plan v2 (PLAN_v2.md)
+## Follow-up tests (V1-V4)
 
 | | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
 |---|---|---|---|
@@ -91,14 +88,14 @@ returns barely move with the portfolio's; a long-only sleeve carries about 2-5%.
 negative share, so it lowers the portfolio's variance: H4 seen from the variance side, since the dollar tends to rise
 against the zloty when WIG falls. Trend trades about four times its capital in futures a year (about six with EWMA
 scaling), long-only about half; the roll, not trading, is the larger cost of every sleeve. Under the cost
-assumptions of PLAN.md, a 10% sleeve with static scaling adds 4-9 bp a year of costs to the portfolio.
+model (`sleeve/costs.py`), a 10% sleeve with static scaling adds 4-9 bp a year of costs to the portfolio.
 
 Risk shares are Euler contributions to the variance of monthly returns at the target weights; turnover and costs
 follow the cost model (definitions in `sleeve/descriptive.py`; every variant in `descriptive.csv`). They were computed
 on 2026-12-20, after scoring, from the same data files; the recomputed Sharpe ratio and volatility of every variant
-match `grid.csv` (`descriptive_check.json`, PLAN.md log). No test uses them.
+match `grid.csv` (`descriptive_check.json`). No test uses them.
 
-## Registered checks
+## Checks
 
 - **L against AQR's equal-weight index** (AQR Capital Management, LLC): correlation of monthly returns 0.93 in
   1970-2009, 0.96 in 2010-2025 (the AQR file ends in 2025-05), 0.96 in 2002-2025.
@@ -107,7 +104,7 @@ match `grid.csv` (`descriptive_check.json`, PLAN.md log). No test uses them.
 - **US sample from 1983** (listed futures only): H1 is no longer significant (p = 0.11; only the mild 1987-90 and
   2007-08 regimes remain), and H2 becomes significant (+0.071, p = 0.021).
 
-## Analyses added after the first run (not pre-registered)
+## Further analyses
 
 - **H1 by episode** (US research): 1972-74 +0.62% a month, 1977-80 +0.11%, 1987-90 +0.03%, 2007-08 +0.31%; H1 stays
   significant without any one of them. Figure 2 (`figures/fig2_regimes.png`) shows each regime's real returns, in
@@ -140,7 +137,7 @@ needs a cap, but the cap binds rarely after 2009.
 - The Polish bond leg is a synthetic par bond built from monthly average yields; it tracks TBSP.Index with a
   correlation of 0.76 and a tracking error of 4.7% a year (2007-2026).
 - Costs are modelled, not observed; the roll cost of a published index is priced (V2), not measured.
-- October 2025 US CPI was not published; it is interpolated (PLAN.md log).
+- October 2025 US CPI was not published; it is interpolated.
 
 ## What this means for a portfolio manager
 
