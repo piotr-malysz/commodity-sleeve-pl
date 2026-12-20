@@ -1,5 +1,4 @@
-"""UCITS checks of a sleeve expressed as an index of futures (PLAN.md, "UCITS constraints"). Modelling constraint,
-not legal advice.
+"""UCITS checks of a sleeve expressed as an index of futures. Modelling constraint, not legal advice.
 
 ESMA's guidelines on ETFs and other UCITS issues (ESMA/2014/937), section XIII:
 - para 50: no single component may have an impact on the index return above the diversification limits, 20%, or 35%

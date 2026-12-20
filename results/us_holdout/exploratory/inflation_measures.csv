@@ -1,5 +1,5 @@
 measure,estimate,ci_low,ci_high,p_one_sided,months,unit
-regimes (registered H1),0.00181948,-0.000928863,0.0047148,0.0842235,16,mean monthly difference
+regimes (H1),0.00181948,-0.000928863,0.0047148,0.0842235,16,mean monthly difference
 inflation >= 5% (any month),0.00131399,-0.00108807,0.00370449,0.0853634,21,mean monthly difference
 inflation rising (above a year earlier),-0.000244434,-0.000975211,0.000598746,0.707,96,mean monthly difference
 inflation surprise (slope),0.000179986,5.32537e-05,0.000309498,0.003,198,monthly difference per 1 pp of annualised surprise

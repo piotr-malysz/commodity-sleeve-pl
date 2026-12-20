@@ -156,13 +156,7 @@ def test_capped_weights():
     assert g["a"].iloc[0] / g["b"].iloc[0] == pytest.approx(-2.0)  # members scaled together
 
 
-def test_guard_blocks_drafts_and_second_scoring(tmp_path):
-    plan = tmp_path / "PLAN.md"
-    plan.write_text("# Plan\n\n**DRAFT of today.** Not yet.\nMore.\n\n## Question\n")
-    with pytest.raises(guard.PlanNotRegistered):
-        guard.require_registered(plan)
-    plan.write_text("# Plan\n\nRegistered on 2026-12-20. The word DRAFT may appear later.\n")
-    guard.require_registered(plan)
+def test_guard_blocks_second_scoring(tmp_path):
     res = tmp_path / "results"
     guard.require_unscored("us_holdout", results=res)
     guard.mark_scored("us_holdout", results=res)

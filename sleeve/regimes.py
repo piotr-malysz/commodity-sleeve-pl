@@ -1,5 +1,4 @@
-"""Inflation regimes and crisis episodes (PLAN.md, "Regimes and crises"). Both are evaluation labels, never inputs
-to a decision."""
+"""Inflation regimes and crisis episodes. Both are evaluation labels, never inputs to a decision."""
 
 from __future__ import annotations
 
@@ -29,7 +28,7 @@ def _runs(flags: pd.Series) -> list[tuple[int, int]]:
 
 def inflation_regimes(infl: pd.Series, threshold: float = 0.05, floor: float = 0.02, reset: float = 0.5,
                       min_months: int = 6) -> pd.DataFrame:
-    """Regimes after Neville et al. (2021), with the operational rule of PLAN.md:
+    """Regimes after Neville et al. (2021), with this operational rule:
 
     - runs of months with inflation at or above `threshold` are merged unless inflation falls below `reset` times
       the peak of the earlier run in between (a new episode needs inflation to have halved);

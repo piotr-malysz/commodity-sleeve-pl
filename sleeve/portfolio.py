@@ -1,4 +1,4 @@
-"""Monthly rebalanced portfolios of total-return legs (PLAN.md, "Portfolios")."""
+"""Monthly rebalanced portfolios of total-return legs."""
 
 from __future__ import annotations
 
