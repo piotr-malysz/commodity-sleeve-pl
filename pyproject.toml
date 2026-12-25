@@ -39,6 +39,9 @@ sleeve = "sleeve.cli:main"
 [tool.setuptools]
 packages = ["sleeve"]
 
+[tool.setuptools.package-data]
+sleeve = ["roll_returns.csv"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

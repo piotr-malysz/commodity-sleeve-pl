@@ -27,6 +27,8 @@ from .config import AQR_URL, COMMODITIES, EUROSTAT_HICP, FRED_SERIES, NBP_START,
 
 DATA_DIR = Path("data")
 MANIFEST = DATA_DIR / "manifest.json"
+# Settlements behind the returns that the Sepp file lacks for WTI, heating oil and RBOB (EIA, contracts 1 and 2)
+ROLL_RETURNS = Path(__file__).with_name("roll_returns.csv")
 
 
 # --------------------------------------------------------------------------------------------------- bookkeeping
@@ -163,8 +165,24 @@ def parse_aqr_xlsx(payload: bytes) -> pd.Series:
 
 # --------------------------------------------------------------------------------------------------- loaders
 
+def fill_roll_days(prices: pd.DataFrame, path: Path = ROLL_RETURNS) -> pd.DataFrame:
+    """Prices with the moves put back that the Sepp file leaves out.
+
+    On the first session after a contract expires the file repeats the last price of WTI, heating oil and RBOB, so the
+    move of that day is missing from every later price; mostly before 1994 the same happens on some days around the
+    expiry. The table holds the EIA's settlement of the contract on such a day and on the session before: contract 1
+    over contract 2 after an expiry (`kind` roll), contract 1 over contract 1 otherwise. Every price from that day on
+    is scaled by the ratio of the two."""
+    table = pd.read_csv(path, parse_dates=["date"]).set_index("date")
+    out = prices.copy()
+    for col, t in table.groupby("market"):
+        if col in out.columns:
+            out[col] = out[col] * (t.settlement / t.before).reindex(out.index).fillna(1.0).cumprod()
+    return out
+
+
 def load_sepp(refresh: bool = False) -> pd.DataFrame:
-    return parse_sepp(cached("sepp_prices.csv", SEPP_URL, refresh, sha256=SEPP_SHA256))
+    return fill_roll_days(parse_sepp(cached("sepp_prices.csv", SEPP_URL, refresh, sha256=SEPP_SHA256)))
 
 
 def load_fred(key: str, refresh: bool = False) -> pd.Series:

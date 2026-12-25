@@ -43,14 +43,14 @@ def cmd_data(args) -> None:
 
 
 def cmd_check_signal(args) -> None:
-    """Reproduces the daily trend benchmark of commodity-momentum-analysis before roll costs (0.94, holdout 0.77)."""
+    """Reproduces the daily trend benchmark of commodity-momentum-analysis before roll costs (0.94, holdout 0.76)."""
     _, lvl, sectors = _sepp()
     port, hold = reference_tsmom_daily(lvl, sectors)
     res = {}
     for name, part in (("research", port[port.index < hold]), ("holdout", port[port.index >= hold])):
         res[name] = {"start": str(part.index[0].date()), "end": str(part.index[-1].date()),
                      "sharpe": round(float(part.mean() / part.std() * math.sqrt(252)), 4)}
-    res["expected"] = {"research": 0.94, "holdout": 0.77}
+    res["expected"] = {"research": 0.94, "holdout": 0.76}
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "check_signal.json").write_text(json.dumps(res, indent=2) + "\n")
     print(json.dumps(res, indent=2))
@@ -146,7 +146,7 @@ def cmd_descriptive(args) -> None:
     for p in report.write_sample(out, folder):
         print(p)
     print(json.dumps(out["descriptive_check"], indent=2))
-    guard.note_rerun(args.sample, "descriptive measures, 2026-12-20")
+    guard.note_rerun(args.sample, "descriptive measures")
 
 
 LABELS = {"us_research": "US 1970-2009", "us_holdout": "US 2010-2026", "pl": "Poland 2002-2026"}
