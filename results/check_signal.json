@@ -2,15 +2,15 @@
   "research": {
     "start": "1991-03-26",
     "end": "2021-01-29",
-    "sharpe": 0.9426
+    "sharpe": 0.9359
   },
   "holdout": {
     "start": "2021-02-01",
     "end": "2026-07-10",
-    "sharpe": 0.7663
+    "sharpe": 0.7624
   },
   "expected": {
     "research": 0.94,
-    "holdout": 0.77
+    "holdout": 0.76
   }
 }

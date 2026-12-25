@@ -1,2 +1,2 @@
 episode,months,B_real_annual,B_plus_L_real_annual,diff_monthly,diff_ci_low,diff_ci_high,p_one_sided,without_months,without_diff_monthly,without_ci_low,without_ci_high,without_p_one_sided
-2019-04..2023-02,47,-0.0738642,-0.0612625,0.00105014,-0.000634662,0.00284612,0.0956191,0,,,,
+2019-04..2023-02,47,-0.0738642,-0.0610257,0.00106988,-0.000634492,0.00288991,0.0960192,0,,,,

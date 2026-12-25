@@ -1,6 +1,6 @@
 {
   "variants": 29,
-  "max_abs_diff_sharpe": 4.671956288504475e-07,
+  "max_abs_diff_sharpe": 4.977285196217096e-07,
   "max_abs_diff_ann_vol": 4.4700257767482654e-07,
   "grid_rounding": "6 significant digits"
 }

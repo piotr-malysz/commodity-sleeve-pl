@@ -3,12 +3,14 @@
     "premium_annual": 0.2,
     "power": 0.735,
     "n_sim": 200,
-    "regime_months": 125
+    "regime_months": 125,
+    "resamples_without_regime_months": 0
   },
   {
     "premium_annual": 0.1,
     "power": 0.23,
     "n_sim": 200,
-    "regime_months": 125
+    "regime_months": 125,
+    "resamples_without_regime_months": 0
   }
 ]

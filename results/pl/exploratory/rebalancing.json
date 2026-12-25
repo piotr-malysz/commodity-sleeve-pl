@@ -1,23 +1,23 @@
 {
   "L0_monthly": {
-    "mean_excess_annual": 0.07018589594304112,
-    "geometric_excess_annual": 0.06219478303487502,
-    "h1_diff_monthly": 0.0013215578963205548,
-    "h1_ci_low": -0.0005923007464882918,
-    "h1_ci_high": 0.003265015162181044,
+    "mean_excess_annual": 0.07000959946281496,
+    "geometric_excess_annual": 0.06188114152224511,
+    "h1_diff_monthly": 0.0013499234139730024,
+    "h1_ci_low": -0.000593557980190617,
+    "h1_ci_high": 0.003342501948254468,
     "h1_p_one_sided": 0.07341468293658732
   },
   "L0_annual": {
-    "mean_excess_annual": 0.06868405829499277,
-    "geometric_excess_annual": 0.06011351679845078,
-    "h1_diff_monthly": 0.001212481196096676,
-    "h1_ci_low": -0.000826011206088348,
-    "h1_ci_high": 0.0033014726745225972,
-    "h1_p_one_sided": 0.09921984396879376
+    "mean_excess_annual": 0.06887870504896898,
+    "geometric_excess_annual": 0.06015534459720606,
+    "h1_diff_monthly": 0.0012548228300150656,
+    "h1_ci_low": -0.0008313280756638572,
+    "h1_ci_high": 0.0033931242135648554,
+    "h1_p_one_sided": 0.09761952390478096
   },
   "diversification_return": {
     "years": 23,
-    "mean_annual": 0.036368623310792825,
-    "median_annual": 0.03299181374165055
+    "mean_annual": 0.03658693808455782,
+    "median_annual": 0.03312165015326195
   }
 }
