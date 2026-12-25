@@ -5,12 +5,13 @@ Written by `sleeve run`; read with [DETAILS.md](../DETAILS.md). One folder per s
 | Folder | Sample | Status |
 |---|---|---|
 | `us_research/` | US, 1970-01 to 2009-12 | research sample, can be rerun |
-| `us_holdout/` | US, 2010-01 to 2026-06 | scored once on 2026-12-19 (`.scored_us_holdout`) |
-| `pl/` | Poland, 2002-02 to 2026-06 | scored once on 2026-12-19 (`.scored_pl`) |
+| `us_holdout/` | US, 2010-01 to 2026-06 | scored on 2026-12-19, and on 2026-12-25 with corrected data (`.scored_us_holdout`) |
+| `pl/` | Poland, 2002-02 to 2026-06 | scored on 2026-12-19, and on 2026-12-25 with corrected data (`.scored_pl`) |
 
 `check_signal.json` is the reproduction of the trend benchmark of commodity-momentum-analysis before roll costs. The
-`.scored_*` files record when each score-once sample was scored and the commit of the code that scored it, and any later
-read of the sample (the descriptive measures of 2026-12-20).
+`.scored_*` files record when each score-once sample was scored and the commit of the code that scored it, and any other
+read of the sample (the descriptive measures). The correction is described in
+[DETAILS.md](../DETAILS.md#corrections).
 
 Variants are named `sleeve_scaling|weight|currency`: for example `T_static|0.10|usd` is B + 10% trend sleeve with
 static scaling, in a US sample. B is the 60/40 baseline. The currency is `usd` in the US samples, and `hedged` or
@@ -34,7 +35,7 @@ static scaling, in a US sample. B is the 60/40 baseline. The currency is `usd` i
 | `aqr_check.json` | correlation of L0 and L with AQR's equal-weight index |
 | `pw_blocks.csv` | Politis-White block lengths of the tested series |
 | `price_index_months_interpolated.json` | price-index months filled by interpolation (October 2025 US CPI) |
-| `descriptive.csv` | every variant: each leg's share of the portfolio's variance, the sleeve's turnover and costs, the portfolio's cost drag (computed 2026-12-20) |
+| `descriptive.csv` | every variant: each leg's share of the portfolio's variance, the sleeve's turnover and costs, the portfolio's cost drag |
 | `descriptive_check.json` | the recomputed Sharpe ratio and volatility of every variant against `grid.csv` |
 | `bond_tracking_vs_tbsp.json` | Poland only: the synthetic bond leg against TBSP.Index |
 

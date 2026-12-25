@@ -13,7 +13,7 @@ investor lowers tail losses by leaving its dollar exposure unhedged.
 |---|---|---|---|
 | Sharpe: B / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
 | Max drawdown: B / + trend | 30.0% / 26.3% | 19.6% / 16.4% | 46.5% / 41.1% |
-| H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.2 pp, p = 0.08 | +1.3 pp, p = 0.10 |
+| H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.3 pp, p = 0.08 | +1.3 pp, p = 0.10 |
 | H3 trend: smaller drawdown and CVaR than B / than B + long-only | yes / not significant | yes / not significant | yes / not significant |
 | H3 as a whole | does not hold | does not hold | does not hold |
 | H2 trend's Sharpe above long-only's | p = 0.06 | p = 0.29 | p = 0.86 |
@@ -35,8 +35,10 @@ sleeve, "+ trend" into a trend-following sleeve, "+ mix" into half of each. Ever
 
 Three sleeves of 27 commodity futures (long-only L, 12-month trend T, and the mix M) are added to a 60/40
 portfolio at weights of 0-20%, with static or EWMA volatility scaling, and in Poland hedged or unhedged against the
-dollar. Six hypotheses (H1-H6) and four follow-up tests (V1-V4) carry decision rules; the US holdout and the
-Polish sample were each scored once, and the code refuses to score them a second time.
+dollar. Six hypotheses (H1-H6) and four follow-up tests (V1-V4) carry decision rules. The US holdout and the
+Polish sample were each scored once, and once more on 25 December 2026, when missing returns in the source file had
+been filled in ([Corrections](DETAILS.md#corrections)); no rule changed. The code refuses another score without
+`--force`, and records it.
 
 Statistics: Ledoit-Wolf tests of Sharpe differences, stationary bootstrap intervals, Hansen's SPA and Romano-Wolf
 StepM over the grid of variants, Holm corrections, and a power check with a known regime premium.
@@ -51,6 +53,7 @@ figures/           the three figures; the numbers behind them in figures/data/
 sleeve/            the Python package
     config.py      every parameter of the study
     data.py        downloads (Sepp futures, FRED, NBP, Eurostat, GPW Benchmark, BondSpot, AQR) and SHA-256 manifest
+    roll_returns.csv  EIA settlements behind the returns of WTI and heating oil that the Sepp file lacks
     bonds.py       synthetic constant-maturity bonds from yields
     sleeves.py     L, T, M and the capped index L0_ucits; static and EWMA scaling
     currency.py    hedged and unhedged PLN returns
@@ -68,7 +71,7 @@ sleeve/            the Python package
     guard.py       score-once guard
     report.py      writes results/
     cli.py         the `sleeve` command
-tests/             74 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
+tests/             76 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
 ```
 
 ## Reproduce
@@ -77,28 +80,29 @@ tests/             74 tests on synthetic data (look-ahead, currency identity, re
 pip install -r requirements-lock.txt && pip install -e . --no-deps
 pytest -q
 sleeve data                       # downloads every source into data/ and prints first and last dates
-sleeve check-signal               # trend benchmark of commodity-momentum-analysis before roll costs (0.94, 0.77)
+sleeve check-signal               # trend benchmark of commodity-momentum-analysis before roll costs (0.94, 0.76)
 sleeve run --sample us_research   # the research sample; can be rerun at will
 sleeve descriptive --sample us_research   # risk contribution, turnover and cost drag only
 sleeve figures                    # the three figures
 ```
 
 `sleeve run` and `sleeve descriptive` refuse to read `us_holdout` or `pl` again: both samples have been scored.
-`--force` overrides this, and the run is recorded in the sample's marker file. The first TBSP download makes about
-480 requests and takes about eight minutes; later runs read `data/`.
+`--force` overrides this, and the run is recorded in the sample's marker file (`results/.scored_*`). The first
+TBSP download makes about 480 requests and takes about eight minutes; later runs read `data/`.
 
 ## Data and credits
 
 - Generic commodity, S&P 500 and 10-year T-note futures: ArturSepp/TrendFollowingSystems (pinned commit,
-  SHA-256 checked).
+  SHA-256 checked). It has no return for WTI and heating oil on the day after a contract expires; that return is
+  computed from the EIA's futures settlements (`sleeve/roll_returns.csv`).
 - FRED (US CPI and T-bill; Polish 10-year yield and 3-month rate), NBP (USD/PLN), Eurostat (Polish HICP).
 - WIG: GPW Benchmark, the index administrator (total return, daily from April 1991).
 - TBSP.Index: BondSpot archive (total return, month-end closes from December 2006).
 - AQR Capital Management, LLC, "Commodities for the Long Run" equal-weight index: a correlation check only.
 
-Every download is recorded with its SHA-256 in `data/manifest.json`. No source data are in this repository; the
-`data/` folder is filled at run time. Yahoo Finance and Stooq were not used: Yahoo rate-limited automated requests
-and Stooq requires a personal API key and a browser check.
+Every download is recorded with its SHA-256 in `data/manifest.json`. Apart from the EIA settlements no source
+data are in this repository; the `data/` folder is filled at run time. Yahoo Finance and Stooq were not used:
+Yahoo rate-limited automated requests and Stooq requires a personal API key and a browser check.
 
 ## License
 
