@@ -8,9 +8,9 @@ Written by `sleeve run`; read with [DETAILS.md](../DETAILS.md). One folder per s
 | `us_holdout/` | US, 2010-01 to 2026-06 | scored once on 2026-12-19 (`.scored_us_holdout`) |
 | `pl/` | Poland, 2002-02 to 2026-06 | scored once on 2026-12-19 (`.scored_pl`) |
 
-`check_signal.json` is the reproduction of the trend benchmark of commodity-momentum-analysis. The `.scored_*` files
-record when each score-once sample was scored and the commit of the code that scored it, and any later read of the
-sample (the descriptive measures of 2026-12-20).
+`check_signal.json` is the reproduction of the trend benchmark of commodity-momentum-analysis before roll costs. The
+`.scored_*` files record when each score-once sample was scored and the commit of the code that scored it, and any later
+read of the sample (the descriptive measures of 2026-12-20).
 
 Variants are named `sleeve_scaling|weight|currency`: for example `T_static|0.10|usd` is B + 10% trend sleeve with
 static scaling, in a US sample. B is the 60/40 baseline. The currency is `usd` in the US samples, and `hedged` or

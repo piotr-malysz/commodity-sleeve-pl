@@ -14,7 +14,8 @@ investor lowers tail losses by leaving its dollar exposure unhedged.
 | Sharpe: B / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
 | Max drawdown: B / + trend | 30.0% / 26.3% | 19.6% / 16.4% | 46.5% / 41.1% |
 | H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.2 pp, p = 0.08 | +1.3 pp, p = 0.10 |
-| H3 trend: smaller drawdown and CVaR than B | yes | yes | yes |
+| H3 trend: smaller drawdown and CVaR than B / than B + long-only | yes / not significant | yes / not significant | yes / not significant |
+| H3 as a whole | does not hold | does not hold | does not hold |
 | H2 trend's Sharpe above long-only's | p = 0.06 | p = 0.29 | p = 0.86 |
 | V3 long-only's gain rises with the inflation surprise | p = 0.0002 (exploratory) | p = 0.003 | p = 0.0004 |
 | H4 unhedged dollar exposure: lower CVaR than hedged | | | yes |
@@ -76,7 +77,7 @@ tests/             74 tests on synthetic data (look-ahead, currency identity, re
 pip install -r requirements-lock.txt && pip install -e . --no-deps
 pytest -q
 sleeve data                       # downloads every source into data/ and prints first and last dates
-sleeve check-signal               # reproduces the trend result of commodity-momentum-analysis (0.94 and 0.77)
+sleeve check-signal               # trend benchmark of commodity-momentum-analysis before roll costs (0.94, 0.77)
 sleeve run --sample us_research   # the research sample; can be rerun at will
 sleeve descriptive --sample us_research   # risk contribution, turnover and cost drag only
 sleeve figures                    # the three figures

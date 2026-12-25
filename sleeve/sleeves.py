@@ -180,7 +180,8 @@ def reference_tsmom_daily(lvl: pd.DataFrame, sectors: dict[str, str], lookback: 
     """The daily time-series momentum benchmark of commodity-momentum-analysis, rebuilt here: common window of all
     markets, log prices, sign of the 252-session change known at the previous close, position signal/sigma with
     an EWMA (span 100) of daily log returns, half the round trip per unit of signal traded, equal-risk average over
-    markets with a position. Returns the daily portfolio and the first session of its holdout (last 15%)."""
+    markets with a position. Roll costs, which that study charges as well, are left out: the check is of the signal.
+    Returns the daily portfolio and the first session of its holdout (last 15%)."""
     start = max(lvl[c].first_valid_index() for c in lvl.columns)
     end = min(lvl[c].last_valid_index() for c in lvl.columns)
     logp = np.log(lvl.loc[start:end])

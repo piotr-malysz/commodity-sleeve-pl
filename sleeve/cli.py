@@ -43,7 +43,7 @@ def cmd_data(args) -> None:
 
 
 def cmd_check_signal(args) -> None:
-    """Reproduces the daily trend benchmark of commodity-momentum-analysis (research 0.94, holdout 0.77)."""
+    """Reproduces the daily trend benchmark of commodity-momentum-analysis before roll costs (0.94, holdout 0.77)."""
     _, lvl, sectors = _sepp()
     port, hold = reference_tsmom_daily(lvl, sectors)
     res = {}
