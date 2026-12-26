@@ -18,8 +18,9 @@ from .analysis import Sample  # noqa: E402
 
 # Reference palette of the dataviz method (light): categorical slots 1-3, validated all-pairs; B is context gray.
 INK, INK2, GRID, SURFACE = "#191919", "#666666", "#e6e6e6", "#ffffff"
-COLORS = {"B": "#7a7a7a", "L": "#257de0", "T": "#f47230", "M": "#00b894"}
-NAMES = {"B": "B (60/40)", "L": "+ long-only", "T": "+ trend", "M": "+ mix"}
+COLORS = {"B": "#7a7a7a", "L": "#257de0", "T": "#f47230", "M": "#00b894", "cash": "#7a7a7a"}
+NAMES = {"B": "B (60/40)", "L": "+ long-only", "T": "+ trend", "M": "+ mix", "cash": "+ cash"}
+LINES = {"cash": "cash", "L": "L_static", "T": "T_static", "M": "M_static"}  # figure 1, the benchmark first
 
 plt.rcParams.update({
     "font.size": 9, "axes.edgecolor": GRID, "axes.labelcolor": INK2, "axes.titlesize": 10, "axes.titleweight": "bold",
@@ -59,15 +60,15 @@ def _pct(ax, axis="y", decimals=0):
 # ------------------------------------------------------------------------------------------ figure 1
 
 def weights_table(grids: dict[str, pd.DataFrame], modes: dict[str, str]) -> pd.DataFrame:
-    """Sharpe and maximum drawdown of B + w S (static scaling) for each sleeve S and weight w, per sample; w = 0 is B.
-    Read from the scored grid.csv files."""
+    """Sharpe and maximum drawdown of B + w S (static scaling) for cash and for each sleeve S, by weight w and sample;
+    w = 0 is B. Read from the scored grid.csv and cash.csv files."""
     rows = []
     for label, g in grids.items():
         b = g[g["variant"] == "B"].iloc[0]
-        for k in "LTM":
+        for k, name in LINES.items():
             rows.append({"sample": label, "sleeve": k, "weight": 0.0, "sharpe": b["sharpe"],
                          "max_drawdown": b["max_drawdown"]})
-            sub = g[(g["sleeve"] == f"{k}_static") & (g["mode"] == modes[label])]
+            sub = g[(g["sleeve"] == name) & (g["mode"] == modes[label])]
             for r in sub.itertuples():
                 rows.append({"sample": label, "sleeve": k, "weight": r.weight, "sharpe": r.sharpe,
                              "max_drawdown": r.max_drawdown})
@@ -84,10 +85,11 @@ def figure_weights(t: pd.DataFrame, path: Path) -> None:
         for i, (col, title) in enumerate((("sharpe", "Sharpe ratio"), ("max_drawdown", "Maximum drawdown"))):
             ax = axes[i, j]
             ax.axvspan(0.09, 0.11, color="#f2f2f2", zorder=0)
-            for k in "LTM":
+            for k in LINES:
                 d = t[(t["sample"] == smp) & (t["sleeve"] == k)]
-                ax.plot(d["weight"], d[col], color=COLORS[k], lw=2, marker="o", ms=4.5, zorder=3,
-                        markeredgecolor=SURFACE, markeredgewidth=1)
+                look = {"lw": 1.5, "ls": (0, (4, 2)), "zorder": 2} if k == "cash" else \
+                    {"lw": 2, "marker": "o", "ms": 4.5, "zorder": 3, "markeredgecolor": SURFACE, "markeredgewidth": 1}
+                ax.plot(d["weight"], d[col], color=COLORS[k], **look)
                 ends.setdefault((i, j), []).append((d["weight"].iloc[-1], d[col].iloc[-1],
                                                     NAMES[k].replace("+ ", "")))
             ax.plot([0], [t[(t["sample"] == smp) & (t["weight"] == 0)][col].iloc[0]], "o", color=COLORS["B"],
@@ -103,10 +105,10 @@ def figure_weights(t: pd.DataFrame, path: Path) -> None:
             ax.set_xlim(-0.01, 0.29)
             ax.set_xticks([0, 0.05, 0.10, 0.15, 0.20])
             _pct(ax, "x")
-    fig.suptitle("B + w \u00d7 sleeve: Sharpe ratio and maximum drawdown (static scaling; grey dot = B, band = 10%)",
+    fig.suptitle("B + w \u00d7 sleeve against the same weight in cash (static scaling; grey dot = B, band = 10%)",
                  x=0.01, ha="left", fontsize=10, color=INK)
     fig.text(0.01, 0.005, "Drawdown axis inverted: higher is a smaller loss. Poland: USD exposure hedged. "
-             "Source: results/*/grid.csv.", fontsize=7.5, color=INK2)
+             "Source: results/*/grid.csv and cash.csv.", fontsize=7.5, color=INK2)
     fig.tight_layout(rect=(0, 0.02, 1, 0.96))
     for (i, j), items in ends.items():
         _end_labels(axes[i, j], items)

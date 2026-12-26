@@ -1,4 +1,4 @@
-"""Command line: sleeve data | check-signal | regimes | run | descriptive | figures."""
+"""Command line: sleeve data | check-signal | regimes | run | descriptive | cash | figures."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, data, descriptive, explore, guard, regimes, report, ucits, v2
+from . import analysis, cash, data, descriptive, explore, guard, regimes, report, ucits, v2
 from .bonds import par_bond_monthly_return, tracking
 from .config import DEFAULT, SAMPLES, TRADE_LAG_SESSIONS, US_BOND, US_EQUITY
 from .sleeves import build_sleeves, reference_tsmom_daily, relag
@@ -113,7 +113,8 @@ def cmd_run(args) -> None:
     for p in report.write_sample(out, folder):
         print(p)
     _, lvl, _ = _sepp()
-    for p in report.write_sample({"descriptive": descriptive.table(analysis.Sample(inp, cfg), lvl)}, folder):
+    s = analysis.Sample(inp, cfg)
+    for p in report.write_sample({"descriptive": descriptive.table(s, lvl), **cash.run(s)}, folder):
         print(p)
     lagged = replace(inp, sleeves=relag(inp.sleeves, lvl, TRADE_LAG_SESSIONS))
     sens = analysis.sensitivities(inp, cfg, lagged)
@@ -149,18 +150,31 @@ def cmd_descriptive(args) -> None:
     guard.note_rerun(args.sample, "descriptive measures")
 
 
+def cmd_cash(args) -> None:
+    """Each sleeve against the same weight in cash (sleeve/cash.py), for a sample already run. A scored sample needs
+    --force, and the rerun is recorded in its marker."""
+    folder = RESULTS / args.sample
+    if not (folder / "grid.csv").exists():
+        raise SystemExit(f"run the sample first: {folder / 'grid.csv'} not found")
+    guard.require_unscored(args.sample, args.force)
+    for p in report.write_sample(cash.run(analysis.Sample(_inputs(DEFAULT, args.sample), DEFAULT)), folder):
+        print(p)
+    guard.note_rerun(args.sample, "comparison with cash")
+
+
 LABELS = {"us_research": "US 1970-2009", "us_holdout": "US 2010-2026", "pl": "Poland 2002-2026"}
 
 
 def cmd_figures(args) -> None:
-    """The three README figures, from the scored results (grid.csv) and, for the regime and currency figures, the
-    same inputs as the scored runs; no test is run."""
+    """The three README figures, from the scored results (grid.csv, cash.csv) and, for the regime and currency figures,
+    the same inputs as the scored runs; no test is run."""
     from . import figures
-    missing = [k for k in LABELS if not (RESULTS / k / "grid.csv").exists()]
+    missing = [k for k in LABELS if not all((RESULTS / k / f).exists() for f in ("grid.csv", "cash.csv"))]
     if missing:
         raise SystemExit(f"score these samples first: {', '.join(missing)}")
     cfg = DEFAULT
-    grids = {LABELS[k]: pd.read_csv(RESULTS / k / "grid.csv") for k in LABELS}
+    grids = {LABELS[k]: pd.concat([pd.read_csv(RESULTS / k / "grid.csv"),
+                                   pd.read_csv(RESULTS / k / "cash.csv").query("sleeve == 'cash'")]) for k in LABELS}
     modes = {LABELS[k]: ("hedged" if k == "pl" else "usd") for k in LABELS}
     samples = {LABELS["us_research"]: analysis.Sample(us_inputs(cfg, "us_research"), cfg),
                LABELS["us_holdout"]: analysis.Sample(us_inputs(cfg, "us_holdout"), cfg),
@@ -189,6 +203,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
     p.add_argument("--force", action="store_true", help="read a score-once sample again")
     p.set_defaults(fn=cmd_descriptive)
+    p = sub.add_parser("cash", help="each sleeve against the same weight in cash, for a sample already run")
+    p.add_argument("--sample", choices=sorted(SAMPLES), required=True)
+    p.add_argument("--force", action="store_true", help="read a score-once sample again")
+    p.set_defaults(fn=cmd_cash)
     p = sub.add_parser("figures", help="draw the three README figures from the scored samples")
     p.set_defaults(fn=cmd_figures)
     args = ap.parse_args(argv)
