@@ -5,14 +5,17 @@
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
-**Answer.** Yes: 10-20% in trend following, or a mix of trend and a long-only index, made a 60/40 portfolio
-sturdier in every sample tested; a long-only index alone is insurance against inflation surprises, and a Polish
-investor lowers tail losses by leaving its dollar exposure unhedged.
+**Answer.** Yes: 10-20% in trend following, or in a mix of trend and a long-only index. In every sample tested it
+cushioned a 60/40 portfolio about as well as the same weight in cash would have, and earned 0.4 to 1.1 percentage points
+a year more than cash. A long-only index alone is insurance against inflation surprises, and a Polish investor lowers
+tail losses by leaving the dollar exposure unhedged.
 
 | w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
 |---|---|---|---|
-| Sharpe: B / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
-| Max drawdown: B / + trend | 30.0% / 26.3% | 19.6% / 16.4% | 46.5% / 41.1% |
+| Sharpe: B or + cash / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
+| Max drawdown: B / + cash / + trend | 30.0% / 27.2% / 26.3% | 19.6% / 17.7% / 16.4% | 46.5% / 42.3% / 41.1% |
+| Trend minus cash, return a year (95% interval) | +1.1 pp (0.8 to 1.5) | +0.4 pp (0.0 to 0.9) | +0.4 pp (0.1 to 0.8) |
+| Trend minus cash, max drawdown (95% interval) | -0.9 pp (-4.6 to 0.6) | -1.3 pp (-2.2 to 0.8) | -1.2 pp (-3.3 to 0.9) |
 | H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.3 pp, p = 0.08 | +1.3 pp, p = 0.10 |
 | H3 trend: smaller drawdown and CVaR than B / than B + long-only | yes / not significant | yes / not significant | yes / not significant |
 | H3 as a whole | does not hold | does not hold | does not hold |
@@ -22,10 +25,11 @@ investor lowers tail losses by leaving its dollar exposure unhedged.
 | Sleeve's share of the portfolio's variance: long-only / trend | 1.9% / -0.1% | 5.3% / 1.1% | 3.3% / -0.1% |
 
 B is the 60/40 baseline; "+ long-only" moves 10% of it into a fully collateralised long-only commodity futures
-sleeve, "+ trend" into a trend-following sleeve, "+ mix" into half of each. Every result, the limitations and
+sleeve, "+ trend" into a trend-following sleeve, "+ mix" into half of each. "+ cash" is the fair benchmark for the falls:
+less in stocks and bonds makes every fall smaller, whatever the money is put into. Every result, the limitations and
 "What this means for a portfolio manager" are in [DETAILS.md](DETAILS.md).
 
-![Sharpe ratio and maximum drawdown against the sleeve weight](figures/fig1_weights.png)
+![Sharpe ratio and maximum drawdown against the sleeve weight, with cash as the benchmark](figures/fig1_weights.png)
 
 ![Real returns in each inflation regime](figures/fig2_regimes.png)
 
@@ -37,8 +41,8 @@ Three sleeves of 27 commodity futures (long-only L, 12-month trend T, and the mi
 portfolio at weights of 0-20%, with static or EWMA volatility scaling, and in Poland hedged or unhedged against the
 dollar. Six hypotheses (H1-H6) and four follow-up tests (V1-V4) carry decision rules. The US holdout and the
 Polish sample were each scored once, and once more on 25 December 2026, when missing returns in the source file had
-been filled in ([Corrections](DETAILS.md#corrections)); no rule changed. The code refuses another score without
-`--force`, and records it.
+been filled in ([Corrections](DETAILS.md#corrections)); no rule changed. The comparison with cash was added a day later, so
+it is a description and not one of the hypotheses. The code refuses another score without `--force`, and records it.
 
 Statistics: Ledoit-Wolf tests of Sharpe differences, stationary bootstrap intervals, Hansen's SPA and Romano-Wolf
 StepM over the grid of variants, Holm corrections, and a power check with a known regime premium.
@@ -65,13 +69,14 @@ sleeve/            the Python package
     ucits.py       ESMA 20/35 diversification checks
     analysis.py    one sample: grid, H1-H6, SPA, sensitivity runs
     descriptive.py risk contribution, turnover and cost drag of every variant
+    cash.py        each sleeve against the same weight in cash
     explore.py     further analyses; V3 (inflation surprise) and V4 (StepM) reuse them
     v2.py          V1 (blended slow and fast trend) and V2 (index roll drag)
     figures.py     the three figures
     guard.py       score-once guard
     report.py      writes results/
     cli.py         the `sleeve` command
-tests/             76 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
+tests/             80 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
 ```
 
 ## Reproduce
@@ -83,10 +88,12 @@ sleeve data                       # downloads every source into data/ and prints
 sleeve check-signal               # trend benchmark of commodity-momentum-analysis before roll costs (0.94, 0.76)
 sleeve run --sample us_research   # the research sample; can be rerun at will
 sleeve descriptive --sample us_research   # risk contribution, turnover and cost drag only
+sleeve cash --sample us_research  # each sleeve against the same weight in cash only
 sleeve figures                    # the three figures
 ```
 
-`sleeve run` and `sleeve descriptive` refuse to read `us_holdout` or `pl` again: both samples have been scored.
+`sleeve run`, `sleeve descriptive` and `sleeve cash` refuse to read `us_holdout` or `pl` again: both samples have been
+scored.
 `--force` overrides this, and the run is recorded in the sample's marker file (`results/.scored_*`). The first
 TBSP download makes about 480 requests and takes about eight minutes; later runs read `data/`.
 

@@ -10,7 +10,7 @@ Written by `sleeve run`; read with [DETAILS.md](../DETAILS.md). One folder per s
 
 `check_signal.json` is the reproduction of the trend benchmark of commodity-momentum-analysis before roll costs. The
 `.scored_*` files record when each score-once sample was scored and the commit of the code that scored it, and any other
-read of the sample (the descriptive measures). The correction is described in
+read of the sample (the descriptive measures, the comparison with cash). The correction is described in
 [DETAILS.md](../DETAILS.md#corrections).
 
 Variants are named `sleeve_scaling|weight|currency`: for example `T_static|0.10|usd` is B + 10% trend sleeve with
@@ -37,6 +37,8 @@ static scaling, in a US sample. B is the 60/40 baseline. The currency is `usd` i
 | `price_index_months_interpolated.json` | price-index months filled by interpolation (October 2025 US CPI) |
 | `descriptive.csv` | every variant: each leg's share of the portfolio's variance, the sleeve's turnover and costs, the portfolio's cost drag |
 | `descriptive_check.json` | the recomputed Sharpe ratio and volatility of every variant against `grid.csv` |
+| `cash.csv` | every weight in cash and in each static sleeve: return, volatility, Sharpe, CVaR(5%), drawdown; in Poland the `unhedged` cash is dollars |
+| `cash_differences.csv` | each static sleeve minus cash at 10%: return a year, Sharpe, CVaR(5%) and drawdown, with 95% intervals |
 | `bond_tracking_vs_tbsp.json` | Poland only: the synthetic bond leg against TBSP.Index |
 
 ## Subfolders

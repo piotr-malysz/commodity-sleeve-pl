@@ -1,0 +1,13 @@
+sleeve,weight,mode,measure,diff,ci_low,ci_high,p_value
+L_static,0.1,usd,sharpe,0.0610763,-0.00672991,0.128883,0.0792
+L_static,0.1,usd,ann_return,0.00646258,0.000499538,0.0135121,
+L_static,0.1,usd,cvar5_loss,0.000620059,-0.00176844,0.00376415,
+L_static,0.1,usd,max_drawdown,0.0128585,-0.0558981,0.035787,
+T_static,0.1,usd,sharpe,0.11341,0.0734247,0.153395,0.0002
+T_static,0.1,usd,ann_return,0.0111656,0.00772782,0.0148816,
+T_static,0.1,usd,cvar5_loss,-0.00114988,-0.00231399,0.00014466,
+T_static,0.1,usd,max_drawdown,-0.0091096,-0.0461208,0.00556254,
+M_static,0.1,usd,sharpe,0.109627,0.0508668,0.168388,0.0014
+M_static,0.1,usd,ann_return,0.0110714,0.00649137,0.0167126,
+M_static,0.1,usd,cvar5_loss,-0.0007085,-0.00240563,0.00194061,
+M_static,0.1,usd,max_drawdown,0.00202881,-0.0526199,0.0239557,

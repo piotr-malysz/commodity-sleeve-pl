@@ -5,7 +5,7 @@ All numbers below come from `results/` (a guide to its files is in [results/READ
 `results/.scored_us_holdout` and `results/.scored_pl`), and their results were committed before they were read
 (74337f3). On 25 December 2026 they were scored once more, at commit 57eccb9, because the source file lacked returns
 of WTI and heating oil ([Corrections](#corrections)). No rule or parameter changed, and these results too were
-committed before they were read (1157832).
+committed before they were read (1157832). On 26 December they were read again, only for the comparison with cash.
 
 Notation: B is the 60/40 baseline (60% equities, 40% 10-year government bonds, rebalanced monthly). B + 10% S
 moves 10% of the portfolio, taken pro rata from both legs, into a fully collateralised commodity futures sleeve S,
@@ -47,6 +47,31 @@ w T and B + w M rises and the drawdown falls steadily up to the largest weight t
 in the US after 2009 its Sharpe ratio is flat and then falls beyond 10%. With 40% equities instead of 60%
 (`mix_sensitivity.csv`) every comparison points the same way.
 
+## Against the same weight in cash
+
+Money moved out of a 60/40 portfolio makes every fall smaller, whatever it is put into. So B is too easy a benchmark for
+drawdowns and tail losses. The fair one is the same 10% in cash (`cash.csv`, `cash_differences.csv`). This comparison was
+added on 26 December 2026, after all samples had been scored, and is not one of the hypotheses.
+
+| w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
+|---|---|---|---|
+| Return a year: B / + cash / + T | 9.27% / 8.95% / 10.07% | 9.37% / 8.58% / 9.03% | 8.15% / 7.81% / 8.24% |
+| Max drawdown: B / + cash / + T | 30.0% / 27.2% / 26.3% | 19.6% / 17.7% / 16.4% | 46.5% / 42.3% / 41.1% |
+| **T minus cash**, return a year (95% CI) | +1.12 pp (0.77 to 1.49) | +0.44 pp (0.01 to 0.91) | +0.43 pp (0.06 to 0.80) |
+| T minus cash, Sharpe | +0.11, p < 0.001 | +0.05, p = 0.12 | +0.04, p = 0.036 |
+| T minus cash, CVaR(5%), monthly | -0.11 pp (-0.23 to 0.01) | +0.09 pp (-0.15 to 0.33) | -0.06 pp (-0.26 to 0.14) |
+| T minus cash, max drawdown | -0.9 pp (-4.6 to 0.6) | -1.3 pp (-2.2 to 0.8) | -1.2 pp (-3.3 to 0.9) |
+| **M minus cash**, return a year / max drawdown | +1.11 / +0.2 pp | +0.60 / -1.9 pp | +0.70 / -0.5 pp |
+| **L minus cash**, return a year / max drawdown | +0.65 / +1.3 pp | +0.37 / -1.3 pp | +0.50 / +0.6 pp |
+
+In Poland cash alone brings 4.2 of the 5.4 points by which trend makes the drawdown smaller. What trend adds to cash is
+return at the same volatility, not protection: no interval for CVaR or the drawdown excludes zero, and all three for the
+return do, the one of 2010-2026 only just. These are single tests. StepM, which corrects for having tried the whole grid,
+finds no trend variant with static scaling in Poland (V4).
+
+With the dollar exposure left open the fair benchmark is dollars in cash. They alone cut the Polish drawdown to 40.5%;
+unhedged trend cut it to 39.3% (difference -1.2 pp, CI -3.4 to 0.9) and earned 0.44 pp a year more (0.08 to 0.81).
+
 ## Hypotheses
 
 | | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
@@ -68,7 +93,7 @@ in the US after 2009 its Sharpe ratio is flat and then falls beyond 10%. With 40
 H1 holds in the US research sample; the later samples point the same way but have little
 power, the US holdout above all (one 16-month episode). H3 holds against B everywhere and fails against B + 10% L
 everywhere: trend protects a 60/40 portfolio better than nothing, but not measurably better than a long-only sleeve
-of the same size.
+of the same size, or than [cash](#against-the-same-weight-in-cash).
 
 ## Follow-up tests (V1-V4)
 
@@ -156,6 +181,11 @@ needs a cap, but the cap binds rarely after 2009.
 
 ## Corrections
 
+**26 December 2026.** The texts credited trend with the whole fall of the drawdown, in Poland from 46.5% to 41.1%, and
+rested the case for it on protection. The same weight in cash gives 42.3%. The
+[comparison with cash](#against-the-same-weight-in-cash) was added, and the case now rests on the return. No earlier
+result changed.
+
 **25 December 2026.** The returns of WTI and heating oil that the futures file lacks were filled in
 ([Samples](#samples)), and all three samples were run again, the US holdout and Poland with `--force`; their markers
 record it. No rule or parameter changed. What moved most:
@@ -179,13 +209,13 @@ them trend with static scaling; now 8 do, none of them trend with static scaling
 Sharpe ratio after 2009. A risk budget does not bind at these weights: a 10% trend sleeve with static scaling carried at
 most 1.1% of the portfolio's variance, and equities 87-96%.
 
-**Which form.** Trend following, or the mix, if the job is to make a 60/40 portfolio sturdier: it cut drawdowns and
-tail losses against B in all three samples. StepM found trend and mix variants beating B in the US research sample
+**Which form.** Trend following, or the mix. Both cushioned a 60/40 portfolio about as well as cash and earned more than
+cash in all three samples, trend 0.4 to 1.1 points a year. If smaller falls are the only aim, less in stocks and bonds
+does most of the job without futures. StepM found trend and mix variants beating B in the US research sample
 and, by a small margin, in Poland, but no long-only variant with static scaling anywhere. A long-only index is
 inflation insurance, not a return engine: it pays when inflation surprises upward, as in 1973-74 or 2021-22, and
 costs a little otherwise. The mix holds both and was never the worst of the three. Trend did not beat long-only
-significantly on its own (H2), so the case for it rests on drawdowns and tail losses first, on StepM second, and not
-on Sharpe alone.
+significantly on its own (H2), so the case for it rests on its return against cash first and on StepM second.
 EWMA scaling helped trend in two samples of three but made its worst month worse in 1975; static scaling is the
 safer default.
 
