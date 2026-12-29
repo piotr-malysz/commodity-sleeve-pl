@@ -102,6 +102,12 @@ def _inputs(cfg, sample: str) -> analysis.SampleInputs:
     return us_inputs(cfg, sample) if sample.startswith("us") else pl_inputs(cfg, sample)
 
 
+def _later(inp: analysis.SampleInputs) -> analysis.SampleInputs:
+    """The same inputs with the sleeves' trades one session later."""
+    _, lvl, _ = _sepp()
+    return replace(inp, sleeves=relag(inp.sleeves, lvl, TRADE_LAG_SESSIONS))
+
+
 def cmd_run(args) -> None:
     guard.require_unscored(args.sample, args.force)
     cfg = DEFAULT
@@ -113,10 +119,10 @@ def cmd_run(args) -> None:
     for p in report.write_sample(out, folder):
         print(p)
     _, lvl, _ = _sepp()
-    s = analysis.Sample(inp, cfg)
-    for p in report.write_sample({"descriptive": descriptive.table(s, lvl), **cash.run(s)}, folder):
+    s, lagged = analysis.Sample(inp, cfg), _later(inp)
+    for p in report.write_sample({"descriptive": descriptive.table(s, lvl),
+                                  **cash.run(s, analysis.Sample(lagged, cfg))}, folder):
         print(p)
-    lagged = replace(inp, sleeves=relag(inp.sleeves, lvl, TRADE_LAG_SESSIONS))
     sens = analysis.sensitivities(inp, cfg, lagged)
     for name, res in sens.items():
         for p in report.write_sample(res, folder / "sensitivity" / name):
@@ -157,7 +163,8 @@ def cmd_cash(args) -> None:
     if not (folder / "grid.csv").exists():
         raise SystemExit(f"run the sample first: {folder / 'grid.csv'} not found")
     guard.require_unscored(args.sample, args.force)
-    for p in report.write_sample(cash.run(analysis.Sample(_inputs(DEFAULT, args.sample), DEFAULT)), folder):
+    inp = _inputs(DEFAULT, args.sample)
+    for p in report.write_sample(cash.run(analysis.Sample(inp, DEFAULT), analysis.Sample(_later(inp), DEFAULT)), folder):
         print(p)
     guard.note_rerun(args.sample, "comparison with cash")
 

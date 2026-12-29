@@ -5,7 +5,7 @@ put into. What a sleeve itself adds shows only against the same weight in cash: 
 dollars for a sleeve whose dollar exposure is left open.
 
 Added on 26 December 2026, after every sample had been scored: a description, with intervals, and not one of the
-hypotheses."""
+hypotheses. The table with later trades and other block lengths was added on 29 December."""
 
 from __future__ import annotations
 
@@ -13,6 +13,12 @@ import pandas as pd
 
 from . import currency, evaluate, portfolio
 from .analysis import KINDS, Sample, modes
+
+BLOCKS = (3, 6, 12, 24)  # months, the mean block of the bootstrap; the main results use Config.mean_block
+
+
+def ann_return(x) -> float:
+    return float((1.0 + x).prod() ** (evaluate.PERIODS / len(x)) - 1.0)
 
 
 def leg(s: Sample, mode: str) -> pd.Series:
@@ -51,7 +57,7 @@ def differences(s: Sample) -> pd.DataFrame:
     intervals. For CVaR and drawdown a negative number is a smaller loss than with cash."""
     c, rows = s.cfg, []
     kw = {"n_boot": c.n_boot, "seed": c.seed}
-    measures = {"ann_return": lambda x: float((1.0 + x).prod() ** (evaluate.PERIODS / len(x)) - 1.0),
+    measures = {"ann_return": ann_return,
                 "cvar5_loss": lambda x: evaluate.cvar_loss(x, c.cvar_alpha), "max_drawdown": evaluate.max_drawdown}
     for mode in modes(s.inp):
         cash = with_cash(s, c.headline_weight, mode)
@@ -65,5 +71,23 @@ def differences(s: Sample) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def run(s: Sample) -> dict[str, pd.DataFrame]:
-    return {"cash": table(s), "cash_differences": differences(s)}
+def trade_lag(s: Sample, later: Sample) -> pd.DataFrame:
+    """Return a year of each static sleeve minus cash at the headline weight: with the trades of the main results, at the
+    close of the last session of a month, and in ``later``, the same sample with the sleeves' trades one session later.
+    The 95% interval is given for every block length in BLOCKS."""
+    c, rows = s.cfg, []
+    for mode in modes(s.inp):
+        cash = with_cash(s, c.headline_weight, mode)
+        for k in KINDS:
+            for sessions, sample in ((0, s), (1, later)):
+                r = sample.with_sleeve(f"{k}_static", c.headline_weight, mode)
+                for block in BLOCKS:
+                    v = evaluate.paired_stat_diff(r, cash, ann_return, float(block), n_boot=c.n_boot, seed=c.seed)
+                    rows.append({"sleeve": f"{k}_static", "weight": c.headline_weight, "mode": mode,
+                                 "trades_later_by": sessions, "block_months": block,
+                                 **{key: v[key] for key in ("diff", "ci_low", "ci_high")}})
+    return pd.DataFrame(rows)
+
+
+def run(s: Sample, later: Sample) -> dict[str, pd.DataFrame]:
+    return {"cash": table(s), "cash_differences": differences(s), "cash_trade_lag": trade_lag(s, later)}
