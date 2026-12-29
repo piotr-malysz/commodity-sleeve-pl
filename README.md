@@ -7,14 +7,16 @@
 
 **Answer.** Yes: 10-20% in trend following, or in a mix of trend and a long-only index. In every sample tested it
 cushioned a 60/40 portfolio about as well as the same weight in cash would have, and earned 0.4 to 1.1 percentage points
-a year more than cash. A long-only index alone is insurance against inflation surprises, and a Polish investor lowers
-tail losses by leaving the dollar exposure unhedged.
+a year more than cash. Trading one session later costs trend only 0.04 to 0.06 of a point, but its lead over cash in
+Poland and in the US since 2010 is then no longer certain. A long-only index alone is insurance against inflation
+surprises, and a Polish investor lowers tail losses by leaving the dollar exposure unhedged.
 
 | w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
 |---|---|---|---|
 | Sharpe: B or + cash / + long-only / + trend / + mix | 0.38 / 0.44 / 0.49 / 0.49 | 0.90 / 0.90 / 0.95 / 0.94 | 0.37 / 0.40 / 0.41 / 0.42 |
 | Max drawdown: B / + cash / + trend | 30.0% / 27.2% / 26.3% | 19.6% / 17.7% / 16.4% | 46.5% / 42.3% / 41.1% |
-| Trend minus cash, return a year (95% interval) | +1.1 pp (0.8 to 1.5) | +0.4 pp (0.0 to 0.9) | +0.4 pp (0.1 to 0.8) |
+| Trend minus cash, return a year (95% interval) | +1.12 pp (0.77 to 1.49) | +0.44 pp (0.01 to 0.91) | +0.43 pp (0.06 to 0.80) |
+| The same with trades one session later | +1.07 pp (0.72 to 1.45) | +0.39 pp (-0.06 to 0.87) | +0.37 pp (-0.01 to 0.75) |
 | Trend minus cash, max drawdown (95% interval) | -0.9 pp (-4.6 to 0.6) | -1.3 pp (-2.2 to 0.8) | -1.2 pp (-3.3 to 0.9) |
 | H1 long-only beats B in real terms in inflation regimes | +2.7 pp a year, p = 0.013 | +2.3 pp, p = 0.08 | +1.3 pp, p = 0.10 |
 | H3 trend: smaller drawdown and CVaR than B / than B + long-only | yes / not significant | yes / not significant | yes / not significant |
@@ -41,8 +43,9 @@ Three sleeves of 27 commodity futures (long-only L, 12-month trend T, and the mi
 portfolio at weights of 0-20%, with static or EWMA volatility scaling, and in Poland hedged or unhedged against the
 dollar. Six hypotheses (H1-H6) and four follow-up tests (V1-V4) carry decision rules. The US holdout and the
 Polish sample were each scored once, and once more on 25 December 2026, when missing returns in the source file had
-been filled in ([Corrections](DETAILS.md#corrections)); no rule changed. The comparison with cash was added a day later, so
-it is a description and not one of the hypotheses. The code refuses another score without `--force`, and records it.
+been filled in ([Corrections](DETAILS.md#corrections)); no rule changed. The comparison with cash was added a day later, and
+the one with later trades on 29 December, so both are descriptions and not hypotheses. The code refuses another score
+without `--force`, and records it.
 
 Statistics: Ledoit-Wolf tests of Sharpe differences, stationary bootstrap intervals, Hansen's SPA and Romano-Wolf
 StepM over the grid of variants, Holm corrections, and a power check with a known regime premium.
@@ -76,7 +79,7 @@ sleeve/            the Python package
     guard.py       score-once guard
     report.py      writes results/
     cli.py         the `sleeve` command
-tests/             80 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
+tests/             82 tests on synthetic data (look-ahead, currency identity, regimes, statistics, guard)
 ```
 
 ## Reproduce

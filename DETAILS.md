@@ -5,7 +5,8 @@ All numbers below come from `results/` (a guide to its files is in [results/READ
 `results/.scored_us_holdout` and `results/.scored_pl`), and their results were committed before they were read
 (74337f3). On 25 December 2026 they were scored once more, at commit 57eccb9, because the source file lacked returns
 of WTI and heating oil ([Corrections](#corrections)). No rule or parameter changed, and these results too were
-committed before they were read (1157832). On 26 December they were read again, only for the comparison with cash.
+committed before they were read (1157832). On 26 and 29 December they were read again, only
+for the comparison with cash.
 
 Notation: B is the 60/40 baseline (60% equities, 40% 10-year government bonds, rebalanced monthly). B + 10% S
 moves 10% of the portfolio, taken pro rata from both legs, into a fully collateralised commodity futures sleeve S,
@@ -68,6 +69,20 @@ In Poland cash alone brings 4.2 of the 5.4 points by which trend makes the drawd
 return at the same volatility, not protection: no interval for CVaR or the drawdown excludes zero, and all three for the
 return do, the one of 2010-2026 only just. These are single tests. StepM, which corrects for having tried the whole grid,
 finds no trend variant with static scaling in Poland (V4).
+
+**Trades one session later.** The main results trade at the last close of the month, the close from which the signal itself
+is computed. In practice an order goes in after it. This comparison was added on 29 December 2026 (`cash_trade_lag.csv`):
+
+| T minus cash, return a year (95% CI) | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
+|---|---|---|---|
+| Trades at the last close of the month | +1.12 pp (0.77 to 1.49) | +0.44 pp (0.01 to 0.91) | +0.43 pp (0.06 to 0.80) |
+| Trades one session later | +1.07 pp (0.72 to 1.45) | +0.39 pp (-0.06 to 0.87) | +0.37 pp (-0.01 to 0.75) |
+
+Trend loses only 0.04 to 0.06 pp a year, and the largest falls change by less than 0.1 pp. But a lead of 0.4 pp is not
+certain any more. The table uses bootstrap blocks of 6 months; blocks of 3, 12 and 24 months were tried as well. In the US
+after 2010 the interval of the later trades includes zero with all four lengths, in Poland with 3 and 6 months. The lead of
+the mix falls to 1.07, 0.56 and 0.65 pp. Its interval stays above zero in 1970-2009 and in Poland with all four lengths, in
+2010-2026 only with blocks of 3 months.
 
 With the dollar exposure left open the fair benchmark is dollars in cash. They alone cut the Polish drawdown to 40.5%;
 unhedged trend cut it to 39.3% (difference -1.2 pp, CI -3.4 to 0.9) and earned 0.44 pp a year more (0.08 to 0.81).
@@ -181,6 +196,11 @@ needs a cap, but the cap binds rarely after 2009.
 
 ## Corrections
 
+**29 December 2026.** The comparison with cash gave trend the close from which its signal is computed. With trades one
+session later its lead over cash falls from 0.44 to 0.39 pp a year in the US after 2010 and from 0.43 to 0.37 pp in Poland,
+and both 95% intervals then include zero ([comparison with cash](#against-the-same-weight-in-cash)). The texts now say so.
+No earlier result changed.
+
 **26 December 2026.** The texts credited trend with the whole fall of the drawdown, in Poland from 46.5% to 41.1%, and
 rested the case for it on protection. The same weight in cash gives 42.3%. The
 [comparison with cash](#against-the-same-weight-in-cash) was added, and the case now rests on the return. No earlier
@@ -210,8 +230,9 @@ Sharpe ratio after 2009. A risk budget does not bind at these weights: a 10% tre
 most 1.1% of the portfolio's variance, and equities 87-96%.
 
 **Which form.** Trend following, or the mix. Both cushioned a 60/40 portfolio about as well as cash and earned more than
-cash in all three samples, trend 0.4 to 1.1 points a year. If smaller falls are the only aim, less in stocks and bonds
-does most of the job without futures. StepM found trend and mix variants beating B in the US research sample
+cash in all three samples, trend 0.4 to 1.1 points a year. The lead of trend after 2010 and in Poland is small enough that
+trading one session later makes it uncertain. If smaller falls are the only aim, less in stocks and bonds does most of the
+job without futures. StepM found trend and mix variants beating B in the US research sample
 and, by a small margin, in Poland, but no long-only variant with static scaling anywhere. A long-only index is
 inflation insurance, not a return engine: it pays when inflation surprises upward, as in 1973-74 or 2021-22, and
 costs a little otherwise. The mix holds both and was never the worst of the three. Trend did not beat long-only

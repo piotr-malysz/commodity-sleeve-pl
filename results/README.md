@@ -39,6 +39,7 @@ static scaling, in a US sample. B is the 60/40 baseline. The currency is `usd` i
 | `descriptive_check.json` | the recomputed Sharpe ratio and volatility of every variant against `grid.csv` |
 | `cash.csv` | every weight in cash and in each static sleeve: return, volatility, Sharpe, CVaR(5%), drawdown; in Poland the `unhedged` cash is dollars |
 | `cash_differences.csv` | each static sleeve minus cash at 10%: return a year, Sharpe, CVaR(5%) and drawdown, with 95% intervals |
+| `cash_trade_lag.csv` | the return a year of each static sleeve minus cash at 10%, with trades as in the main results and one session later, and with bootstrap blocks of 3, 6, 12 and 24 months |
 | `bond_tracking_vs_tbsp.json` | Poland only: the synthetic bond leg against TBSP.Index |
 
 ## Subfolders
