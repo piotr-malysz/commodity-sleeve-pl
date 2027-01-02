@@ -22,6 +22,13 @@ exposure hedged in Poland.
 | US holdout, 2010-01 to 2026-06 | 198 | same | same | 2021-03 to 2022-06: 16 months |
 | Poland, 2002-02 to 2026-06 | 293 | WIG (total return) | synthetic 10-year par bond from Polish yields | 2019-04 to 2023-02 (peak 17.2%): 47 months |
 
+**The futures file was withdrawn.** On 5 December 2026 version 2.0.0 of TrendFollowingSystems [removed its historical
+market data](https://github.com/ArturSepp/TrendFollowingSystems/blob/main/CHANGELOG.md) and asks users to bring their
+own licensed files. The pinned commit is no longer on any branch or tag of that repository. It could still be downloaded
+on 2 January 2027, but that can end at any time. The code looks for `data/sepp_prices.csv` first and uses it if its
+SHA-256 hash is `454c0292dea4d817526042ff10db9e7b35b6c5c1ebb210f97ca97a449a739ace`. The tests run on synthetic data and
+need no file. The file is not in this repository and is not passed on.
+
 **Roll days of WTI and heating oil.** On the first session after a contract expires the futures file repeats the last
 price of these two, so the move of that day is missing from every later price. It is computed instead from the EIA's
 daily futures settlements: contract 1 on the day over contract 2 on the session before, which are the same contract.
@@ -195,6 +202,10 @@ needs a cap, but the cap binds rarely after 2009.
 - After April 2024 the roll-day returns of WTI and heating oil, about 12 a year each, are missing and count as zero.
 
 ## Corrections
+
+**2 January 2027.** The README answered "Yes" although the lead of trend over cash is uncertain after 2010 and in Poland
+once trades are made one session later. It now answers "Probably, but the edge is small" and says with which bootstrap
+block lengths the interval includes zero. No result changed.
 
 **29 December 2026.** The comparison with cash gave trend the close from which its signal is computed. With trades one
 session later its lead over cash falls from 0.44 to 0.39 pp a year in the US after 2010 and from 0.43 to 0.37 pp in Poland,

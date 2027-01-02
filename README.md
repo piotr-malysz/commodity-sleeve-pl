@@ -5,11 +5,12 @@
 **Question.** Should a Polish 60/40 portfolio (WIG and Polish government bonds) hold commodities, in what form
 (long-only, trend, or a mix), how much, and with or without a dollar hedge?
 
-**Answer.** Yes: 10-20% in trend following, or in a mix of trend and a long-only index. In every sample tested it
-cushioned a 60/40 portfolio about as well as the same weight in cash would have, and earned 0.4 to 1.1 percentage points
-a year more than cash. Trading one session later costs trend only 0.04 to 0.06 of a point, but its lead over cash in
-Poland and in the US since 2010 is then no longer certain. A long-only index alone is insurance against inflation
-surprises, and a Polish investor lowers tail losses by leaving the dollar exposure unhedged.
+**Answer.** Probably, but the edge is small: 10-20% in trend following, or in a mix of trend and a long-only index. In
+every sample tested trend cushioned a 60/40 portfolio about as well as the same weight in cash would have, and at a weight
+of 10% it earned 0.4 to 1.1 percentage points a year more than cash. Only in the US before 2010 does that lead survive
+every check. With trades one session later it shrinks by 0.04 to 0.06 of a point, and its 95% interval then includes zero
+in the US since 2010 with all four bootstrap block lengths tried and in Poland with two of them. A long-only index alone is
+insurance against inflation surprises, and a Polish investor lowers tail losses by leaving the dollar exposure unhedged.
 
 | w = 10%, static scaling | US 1970-2009 | US 2010-2026 | Poland 2002-2026 |
 |---|---|---|---|
@@ -105,6 +106,9 @@ TBSP download makes about 480 requests and takes about eight minutes; later runs
 - Generic commodity, S&P 500 and 10-year T-note futures: ArturSepp/TrendFollowingSystems (pinned commit,
   SHA-256 checked). It has no return for WTI and heating oil on the day after a contract expires; that return is
   computed from the EIA's futures settlements (`sleeve/roll_returns.csv`).
+  **The author [withdrew the futures file](https://github.com/ArturSepp/TrendFollowingSystems/blob/main/CHANGELOG.md) on
+  5 December 2026** and now asks for licensed data. The pinned commit could still be downloaded on 2 January 2027 but
+  may stop working; a copy with the same hash at `data/sepp_prices.csv` is used instead ([details](DETAILS.md#samples)).
 - FRED (US CPI and T-bill; Polish 10-year yield and 3-month rate), NBP (USD/PLN), Eurostat (Polish HICP).
 - WIG: GPW Benchmark, the index administrator (total return, daily from April 1991).
 - TBSP.Index: BondSpot archive (total return, month-end closes from December 2006).
